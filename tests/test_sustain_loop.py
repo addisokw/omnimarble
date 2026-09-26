@@ -312,3 +312,27 @@ def test_wrong_way_pass_rearms_the_return_leg(profile):
     expected = 35.0 + 5.2 + 9.0 + ctl.trim_mm
     assert ctl.reach_mm == pytest.approx(expected)
     assert ev["t_fire_us"] == pytest.approx(t + 4 * step + expected / 1000.0 / v * 1e6)
+
+
+def test_choose_manual_dt_adaptive_stepping():
+    from sustain_loop import choose_manual_dt
+    fine, coarse, lead = 20e-6, 1e-3, 2e-3
+    # idle, nothing planned: coarse
+    assert choose_manual_dt(fine, coarse, False, None, 1.0, lead) == coarse
+    # pulse or tail live: fine
+    assert choose_manual_dt(fine, coarse, True, None, 1.0, lead) == fine
+    # planned fire far away: coarse
+    assert choose_manual_dt(fine, coarse, False, 2.0, 1.0, lead) == coarse
+    # coarse step clipped to land exactly on the fine window's start
+    dt = choose_manual_dt(fine, coarse, False, 1.0025, 1.0, lead)
+    assert dt == pytest.approx(0.0005)
+    # inside the lead window, and at/after the planned fire: fine
+    assert choose_manual_dt(fine, coarse, False, 1.001, 1.0, lead) == fine
+    assert choose_manual_dt(fine, coarse, False, 0.999, 1.0, lead) == fine
+    # never below the fine step
+    assert choose_manual_dt(fine, coarse, False, 1.00201, 1.0, lead) == fine
+    # coarse <= fine turns it off; no clock (legacy gates) stays fine
+    assert choose_manual_dt(fine, 0.0, False, None, 1.0, lead) == fine
+    assert choose_manual_dt(fine, coarse, False, None, 1.0, lead, has_clock=False) == fine
+    # inside a step-size-sensitive zone (coil-face joints): fine
+    assert choose_manual_dt(fine, coarse, False, None, 1.0, lead, in_fine_zone=True) == fine

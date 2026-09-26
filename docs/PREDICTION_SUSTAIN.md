@@ -276,6 +276,33 @@ Settled over kicks 5-27: v_in at A 0.379-0.392, v_in at B 0.328-0.331, raw dv +0
 Through the entry ramp and flat the ball keeps ~78% of its speed (ret v_out 0.497 -> next
 v_in at A 0.387); the fitted twin keeps ~52% (0.362 -> 0.190).
 
+**The 49.6 V cycle has almost no margin.** In the 1-D twin, kicks 2% weaker
+settle at 0.183 instead of 0.190; 4% weaker drift down without settling; 5%
+weaker collapse by shot 24. The uncorrected twin and Kit both sit on this edge.
+The bench does not: its measured kicks are 1.09x the model at 4 cans. At 52 V
+a 5% weaker kick only moves the twin's cycle from 0.226 to 0.220.
+
+**Adaptive stepping (default for interactive runs).** 20 us steps only while
+the coil can act: from 2 ms before a planned fire until 60 ms after the shot
+(the post-kick slide), and within 8 mm of either coil face (the mesh joint is
+step-size sensitive). Everywhere else, 1 ms. `manualCoarseStepUs=0` restores
+fixed 20 us for acceptance-grade runs. Validated at 52 V, 4 cans, 1500 us,
+1.0 A, fitted ramps, 30 kicks each:
+
+| settled (last 10 kicks) | twin | fixed 20 us | adaptive |
+|---|:---:|:---:|:---:|
+| v_in at A | 0.226 | 0.227-0.235 | 0.222-0.225 |
+| v_in at B | 0.210 | 0.205-0.209 | 0.194-0.199 |
+| fwd / ret delivered x | -16.83 / +14.75 | -16.6..-16.8 / +14.5..+14.7 | -16.95 / +14.9 |
+| steps, wall time | | 2.04 M, ~50 min | 0.31 M, ~8.5 min |
+
+Both are inside the +-0.02 acceptance band. Adaptive fires ~0.3 mm further
+upstream on both legs: the ball takes 0.5-1% longer from station to coil at
+1 ms steps. The fixed run decelerates ~15% LESS than the fitted flat law on
+the forward approach, and the coarse steps follow it. Neither is exactly the
+twin. Because of the thin margin, adaptive at 49.6 V collapses after 12-15
+kicks where fixed holds; use fixed steps for any run near that edge.
+
 With the Kit run back, the overfitting audit's actions below are next.
 
 ## Overfitting audit (2026-09-25, raised by the user) -- OPEN, Kit run is back (above); these actions are next

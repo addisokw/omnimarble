@@ -41,7 +41,8 @@ from .coil_sensing import (
     interpolate_crossing_us,
 )
 from .rig_profile import ProfileError, load_profile
-from .sustain_loop import SustainLoop, SustainSettings, write_records_csv
+from .sustain_loop import (SustainLoop, SustainSettings, choose_manual_dt,
+                           write_records_csv)
 
 # Late-bound after pipapi install in on_startup()
 torch = None
@@ -89,6 +90,24 @@ RIG_COIL_AXIS_Z = 9.9893
 # of 2000 steps took ~0.6-2.5 s per frame and froze the GUI.
 MANUAL_FRAME_BUDGET_MS = 40.0
 MANUAL_STEPS_PER_FRAME = 2000       # hard cap per frame
+# Adaptive manual stepping: the fine dt (manualStepUs, 20 us) is only needed
+# while the coil can act -- from FINE_LEAD before a planned fire until the
+# freewheel current is gone. Everywhere else the ball is rolling on the
+# track, which PhysX resolves at 1 ms (its own default is ~17 ms). Station
+# crossings are back-extrapolated from the ball's velocity, so they keep
+# microsecond timing at the coarse step. manualCoarseStepUs <= manualStepUs
+# (e.g. 0) turns this off and restores fixed stepping.
+MANUAL_COARSE_STEP_US = 1000.0
+MANUAL_FINE_LEAD_MS = 2.0
+# Also fine within this distance of either coil face (+-former/2): the joint
+# between the printed side piece and the coil barrel, and the bore-entry dip,
+# cost the ball more at 250 us-1 ms steps than at 20 us (PhysX contact at a
+# mesh joint is step-size dependent), which walked the loop down to a stall.
+MANUAL_FINE_BAND_MM = 8.0
+# And for this long after each shot: the kicked ball SLIDES for ~45 ms until
+# friction brings it back to rolling (the 5/7 transfer), and PhysX loses more
+# of the kick in that slide at coarse steps (~0.01 m/s per kick at 1 ms).
+MANUAL_SETTLE_MS = 60.0
 PINN_CHECKPOINT = OMNIMARBLE_PROJECT / "models" / "pinn_checkpoint" / "pinn_best.pt"
 TRAJECTORY_DIR = OMNIMARBLE_PROJECT / "results" / "trajectories"
 
@@ -338,6 +357,21 @@ class MarbleCoasterExtension(omni.ext.IExt):
         self._manual_dt = float(
             settings_now.get_as_float("/exts/omni.marble.coaster/manualStepUs")
             or 20.0) * 1e-6
+        coarse_us = settings_now.get("/exts/omni.marble.coaster/manualCoarseStepUs")
+        self._manual_coarse_dt = float(
+            MANUAL_COARSE_STEP_US if coarse_us is None else coarse_us) * 1e-6
+        self._manual_fine_lead_s = float(
+            settings_now.get_as_float("/exts/omni.marble.coaster/manualFineLeadMs")
+            or MANUAL_FINE_LEAD_MS) * 1e-3
+        self._manual_fine_band_mm = float(
+            settings_now.get_as_float("/exts/omni.marble.coaster/manualFineBandMm")
+            or MANUAL_FINE_BAND_MM)
+        self._manual_settle_s = float(
+            settings_now.get_as_float("/exts/omni.marble.coaster/manualSettleMs")
+            or MANUAL_SETTLE_MS) * 1e-3
+        self._manual_fine_until = -1.0
+        self._manual_n_fine = 0
+        self._manual_n_coarse = 0
         self._manual_budget_s = float(
             settings_now.get_as_float("/exts/omni.marble.coaster/manualFrameBudgetMs")
             or MANUAL_FRAME_BUDGET_MS) * 1e-3
@@ -1144,7 +1178,11 @@ class MarbleCoasterExtension(omni.ext.IExt):
             f"[MANUAL] driving PhysX directly at dt={self._manual_dt*1e6:.0f}us "
             f"({1.0/self._manual_dt:.0f} Hz), stage-update node detached. "
             f"The 191us pulse now gets "
-            f"{191e-6/self._manual_dt:.0f} samples.")
+            f"{191e-6/self._manual_dt:.0f} samples."
+            + (f" Adaptive: {self._manual_coarse_dt*1e6:.0f}us while the coil is "
+               f"idle, fine from {self._manual_fine_lead_s*1e3:.1f}ms before a "
+               f"fire until the current is gone."
+               if self._manual_coarse_dt > self._manual_dt else " Fixed step."))
         self._status_label.text = "Simulation running (manual PhysX stepping)..."
 
     def _frame_viewport_on_track(self):
@@ -1158,16 +1196,53 @@ class MarbleCoasterExtension(omni.ext.IExt):
         except Exception as ex:                            # noqa: BLE001
             carb.log_warn(f"[VIEW] could not frame the track: {ex}")
 
+    def _next_manual_dt(self):
+        """The step to take next: fine while the coil can act, coarse otherwise.
+
+        Fine whenever a pulse or its freewheel tail is live, and from
+        FINE_LEAD before a planned fire. A coarse step is clipped so it ends
+        exactly where that fine window starts, so the fire decision is taken
+        on the same 20 us grid as fixed stepping. With no planned-fire clock
+        to look at (the legacy gate path) it stays fine throughout.
+        """
+        t_fire_us = None
+        has_clock = True
+        if self._sustain is not None:
+            loop = self._sustain
+            if loop.state == loop.ARMED:
+                t_fire_us = loop.t_fire_planned_us
+        elif self._firing_ctl is not None:
+            ctl = self._firing_ctl
+            if ctl.state == FiringController.ARMED:
+                t_fire_us = ctl.fire_at_us
+        else:
+            has_clock = False
+        in_zone = False
+        z = self._prev_z_along
+        if z is not None and self._profile is not None:
+            face = 0.5 * float(self._profile.coil.get("former_length_mm", 45.56))
+            in_zone = abs(abs(z) - face) < self._manual_fine_band_mm
+        if self._sim_time < self._manual_fine_until:
+            in_zone = True
+        return choose_manual_dt(
+            self._manual_dt, self._manual_coarse_dt, self._triggered,
+            None if t_fire_us is None else t_fire_us * 1e-6,
+            self._sim_time, self._manual_fine_lead_s, has_clock, in_zone)
+
     def _manual_step_batch(self, count, budget_s=None):
         """Advance up to `count` steps, one simulate/fetch pair each, stopping
         early once `budget_s` of wall time has passed so the UI keeps drawing."""
         if not self._manual_active:
             return
-        dt = self._manual_dt
         t_end = None if budget_s is None else time.perf_counter() + budget_s
         for _ in range(count):
             if t_end is not None and time.perf_counter() >= t_end:
                 break
+            dt = self._next_manual_dt()
+            if dt > self._manual_dt:
+                self._manual_n_coarse += 1
+            else:
+                self._manual_n_fine += 1
             self._physx_sim.simulate_scene(self._scene_path_id, dt,
                                            self._manual_time)
             self._physx_sim.fetch_results_scene(self._scene_path_id)
@@ -1189,6 +1264,9 @@ class MarbleCoasterExtension(omni.ext.IExt):
         if not self._manual_active:
             return
         self._manual_active = False
+        carb.log_warn(f"[MANUAL] steps: {self._manual_n_fine} fine, "
+                      f"{self._manual_n_coarse} coarse, "
+                      f"sim time {self._sim_time:.3f}s")
         try:
             # Publish the final pose so the viewport is not left behind.
             self._physx.update_transformations(True, True, False)
@@ -1704,6 +1782,9 @@ class MarbleCoasterExtension(omni.ext.IExt):
                 self._triggered = False
                 self._pulse_cut = False
                 self._pulse_cut_time = 0.0
+                # keep the fine step through the post-kick slide
+                self._manual_fine_until = (self._sim_time
+                                           + getattr(self, "_manual_settle_s", 0.0))
                 self._I_at_cut = 0.0
                 self._circuit_I = 0.0
                 self._prev_B = 0.0

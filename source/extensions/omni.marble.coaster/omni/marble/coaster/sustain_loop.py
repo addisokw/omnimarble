@@ -373,6 +373,29 @@ class SustainLoop:
         return lines
 
 
+def choose_manual_dt(fine_s, coarse_s, triggered, t_fire_s, now_s, lead_s,
+                     has_clock=True, in_fine_zone=False):
+    """Next manual PhysX step: fine while the coil can act, coarse otherwise.
+
+    Fine while a pulse or its freewheel tail is live (`triggered`), and from
+    `lead_s` before a planned fire at `t_fire_s`. A coarse step is clipped to
+    end exactly where that fine window starts, so the fire decision is taken
+    on the fine grid, as with fixed stepping. With no planned-fire clock
+    (`has_clock` False: the legacy gate path) it stays fine throughout.
+    `in_fine_zone` forces the fine step where the ball's contact is
+    step-size sensitive (the joints at the coil faces). coarse_s <= fine_s
+    means fixed stepping.
+    """
+    if coarse_s <= fine_s or triggered or not has_clock or in_fine_zone:
+        return fine_s
+    if t_fire_s is None:
+        return coarse_s
+    gap = (t_fire_s - lead_s) - now_s
+    if gap <= 0.5 * fine_s:
+        return fine_s
+    return max(fine_s, min(coarse_s, gap))
+
+
 def _f(value, spec="%.3f", none="--"):
     return none if value is None else spec % value
 
