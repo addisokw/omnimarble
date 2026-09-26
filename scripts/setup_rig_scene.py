@@ -98,6 +98,7 @@ def build_track_usd(mesh):
         TRACK_USD.unlink()
     stage = Usd.Stage.CreateNew(str(TRACK_USD))
     UsdGeom.SetStageMetersPerUnit(stage, 0.001)
+    UsdPhysics.SetStageKilogramsPerUnit(stage, 1.0)
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
 
     UsdGeom.Xform.Define(stage, "/World")
@@ -130,6 +131,7 @@ def build_marble_usd(position, radius, mass_kg):
         MARBLE_USD.unlink()
     stage = Usd.Stage.CreateNew(str(MARBLE_USD))
     UsdGeom.SetStageMetersPerUnit(stage, 0.001)
+    UsdPhysics.SetStageKilogramsPerUnit(stage, 1.0)
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
 
     UsdGeom.Xform.Define(stage, "/World")
@@ -144,13 +146,17 @@ def build_marble_usd(position, radius, mass_kg):
     prim = stage.GetPrimAtPath("/World/Marble")
     UsdPhysics.RigidBodyAPI.Apply(prim)
     mass_api = UsdPhysics.MassAPI.Apply(prim)
-    # Stage units are mm with mass in grams, matching the legacy scene.
-    mass_api.CreateMassAttr(mass_kg * 1000.0)
+    # Stage units are mm and KILOGRAMS (kilogramsPerUnit = 1, declared on
+    # every stage here), matching the legacy scene's 0.004 kg marble. The
+    # extension applies forces in mN, which is kg*mm/s^2 on this stage; a
+    # mass written in grams made PhysX see an 8.5 kg ball, so every applied
+    # force (coil kick, fitted losses, ramp transfer) was 1000x too weak.
+    mass_api.CreateMassAttr(mass_kg)
     UsdPhysics.CollisionAPI.Apply(stage.GetPrimAtPath("/World/Marble/Geom"))
 
     stage.GetRootLayer().Save()
     print(f"Saved: {MARBLE_USD.name}  pos={tuple(round(v, 3) for v in position)} "
-          f"r={radius} mass={mass_kg*1000:.2f}g")
+          f"r={radius} mass={mass_kg:.5f} kg")
 
 
 def build_scene_usd(profile, track_parts, coil_pos):
@@ -158,6 +164,7 @@ def build_scene_usd(profile, track_parts, coil_pos):
         SCENE_USD.unlink()
     stage = Usd.Stage.CreateNew(str(SCENE_USD))
     UsdGeom.SetStageMetersPerUnit(stage, 0.001)
+    UsdPhysics.SetStageKilogramsPerUnit(stage, 1.0)
     UsdGeom.SetStageUpAxis(stage, UsdGeom.Tokens.z)
 
     scene = UsdPhysics.Scene.Define(stage, "/World/PhysicsScene")
