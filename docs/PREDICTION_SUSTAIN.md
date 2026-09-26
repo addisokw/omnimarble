@@ -223,7 +223,62 @@ bench's optimum band (0.19-0.22) -- the return over-prediction is a
 4-can-only miss (bench 0.12 vs twin 0.19), so it is not the curve shape.
 Left open with that scoping.
 
-## Overfitting audit (2026-09-25, raised by the user) -- OPEN, revisit after the Kit run
+## Kit sustain port: acceptance run (2026-09-25 night)
+
+Settings: 4 cans, 1500 us, PSU 49.6 V / 1.0 A, fire offset +9, empirical return trim,
+fitted flat and B-side losses, `trackRampMode=fitted`. No `--kick-scale`, no
+`--shape-csv`: Kit computes the kick in-loop from its own RLC current and the PINN
+field. Compared against `simulate_sustain.py` uncorrected at the same settings.
+
+**Two Kit bugs found first, both in the scene, not the physics:**
+
+1. **Marble mass in grams on a kg stage** (dc22147). `rig_marble_actor.usda` carried
+   `physics:mass = 8.5` with no `kilogramsPerUnit`, so PhysX simulated an 8.5 kg
+   ball. Every force the extension applies (coil kick, fitted losses, ramp
+   transfer) was 1000x too weak. The first Kit run logged ~0.4 m/s of coil
+   impulse per shot with raw dv -0.04 every kick, and the ball stalled after
+   ten passes. Gravity-driven motion does not depend on mass, which hid it.
+2. **A 2.8 mm gap at each coil face** (81a1ec6). The generated coil barrel still
+   spanned the old +-19.98, but the side pieces now stop at the former's faces,
+   +-22.78. The ball sagged ~0.15 mm into each gap and hit the far lip, losing
+   0.014-0.078 m/s per crossing (control planes at +-40 mm: 0.003-0.007, the
+   flat law). The barrel span is now measured from the mesh and checked against
+   the former length.
+
+**Result (kicks 15-29, settled):**
+
+| | Kit | 1-D twin | bench (4 cans, 1500 us, 1.0 A) |
+|---|:---:|:---:|:---:|
+| v_in at A (cycle) | 0.193-0.198 | 0.190 | 0.205 |
+| v_in at B (return) | 0.168-0.170 | 0.171 | |
+| fwd v_out / raw dv | 0.386 / +0.19 | 0.393 / +0.20 | |
+| ret v_out / raw dv | 0.368 / +0.20 | 0.362 / +0.19 | |
+| fwd delivered x | -16.8 to -17.0 mm | -17.1 mm | |
+| ret delivered x | +14.9 to +15.1 mm | +15.05 mm | |
+
+**Acceptance (Part D: Kit within +-0.02 m/s of the twin): PASS** (+0.005 on the cycle).
+
+What this does and does not show. Kit and the twin share the fitted losses, the
+fitted ramp transfer and the empirical trim, so agreement on the cycle is partly
+by construction. The independent parts are the 3-D contact and rolling dynamics,
+the slide-to-roll transfer after the kick (Kit reproduces the 5/7 rule: 0.525 m/s
+right after the pulse settling to 0.43), the in-loop RLC current in place of the
+captured waveform, and the landing positions. It validates the port. It is not a
+new bench comparison: both sit ~0.01 under the bench, as the uncorrected twin did.
+
+**PhysX-native ramps** (`trackRampMode=physx`, same settings): the cycle settles at
+~0.38 m/s at A, about twice the bench. The ramps as PhysX models them return far
+more energy than the printed ones: on the entry ramp PhysX gave back 0.369 of
+0.406 m/s (energy ratio ~0.83) against a fitted 0.35. Kit sustain runs therefore
+need `trackRampMode=fitted` until the ramp contact is modelled (material binding,
+restitution, the ramp-flat kink).
+Settled over kicks 5-27: v_in at A 0.379-0.392, v_in at B 0.328-0.331, raw dv +0.16 to +0.18.
+Through the entry ramp and flat the ball keeps ~78% of its speed (ret v_out 0.497 -> next
+v_in at A 0.387); the fitted twin keeps ~52% (0.362 -> 0.190).
+
+With the Kit run back, the overfitting audit's actions below are next.
+
+## Overfitting audit (2026-09-25, raised by the user) -- OPEN, Kit run is back (above); these actions are next
 
 What scales and what does not:
 
