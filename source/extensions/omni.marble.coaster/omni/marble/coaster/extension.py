@@ -83,9 +83,12 @@ RIG_SCENE_PATH = USD_DIR / "rig_scene.usda"
 # 0.300mm above the track axis so the ball's centre height is continuous.
 RIG_BALL_CENTRE_Y = 13.0159
 RIG_COIL_AXIS_Z = 9.9893
-# Manual-stepping batch per app frame. Affects responsiveness only --
-# every step is a fixed dt, so the result cannot depend on it.
-MANUAL_STEPS_PER_FRAME = 2000
+# Manual stepping: wall-clock budget per app frame (ms), overridable with
+# /exts/omni.marble.coaster/manualFrameBudgetMs. Affects responsiveness only --
+# every step is a fixed dt, so the result cannot depend on it. A fixed batch
+# of 2000 steps took ~0.6-2.5 s per frame and froze the GUI.
+MANUAL_FRAME_BUDGET_MS = 40.0
+MANUAL_STEPS_PER_FRAME = 2000       # hard cap per frame
 PINN_CHECKPOINT = OMNIMARBLE_PROJECT / "models" / "pinn_checkpoint" / "pinn_best.pt"
 TRAJECTORY_DIR = OMNIMARBLE_PROJECT / "results" / "trajectories"
 
@@ -335,6 +338,9 @@ class MarbleCoasterExtension(omni.ext.IExt):
         self._manual_dt = float(
             settings_now.get_as_float("/exts/omni.marble.coaster/manualStepUs")
             or 20.0) * 1e-6
+        self._manual_budget_s = float(
+            settings_now.get_as_float("/exts/omni.marble.coaster/manualFrameBudgetMs")
+            or MANUAL_FRAME_BUDGET_MS) * 1e-3
         # Read as a STRING, not a bool. carb's get_as_bool returns False for a
         # missing key rather than None, so "unset" and "explicitly false" are
         # indistinguishable through it -- the same trap that makes the
@@ -497,6 +503,7 @@ class MarbleCoasterExtension(omni.ext.IExt):
         elif state == "settle":
             if self._autorun_frames >= self._autorun_settle_frames:
                 carb.log_warn("[AUTORUN] Starting simulation")
+                self._frame_viewport_on_track()
                 self._start_simulation()
                 self._autorun_state = "running"
 
@@ -508,7 +515,8 @@ class MarbleCoasterExtension(omni.ext.IExt):
             # independence from wall clock is the other half of what manual
             # stepping buys.
             if self._manual_active:
-                self._manual_step_batch(MANUAL_STEPS_PER_FRAME)
+                self._manual_step_batch(MANUAL_STEPS_PER_FRAME,
+                                        budget_s=self._manual_budget_s)
 
             done = self._sim_time >= self._autorun_max_sim_s
             # Stop shortly after the last exit gate fires so the CSV
@@ -1139,17 +1147,42 @@ class MarbleCoasterExtension(omni.ext.IExt):
             f"{191e-6/self._manual_dt:.0f} samples.")
         self._status_label.text = "Simulation running (manual PhysX stepping)..."
 
-    def _manual_step_batch(self, count):
-        """Advance `count` steps, one simulate/fetch pair each."""
+    def _frame_viewport_on_track(self):
+        """Point the active viewport camera at the track (mm-scale scene)."""
+        try:
+            from omni.kit.viewport.utility import (frame_viewport_prims,
+                                                   get_active_viewport)
+            vp = get_active_viewport()
+            if vp is not None:
+                frame_viewport_prims(vp, prims=["/World/Track"])
+        except Exception as ex:                            # noqa: BLE001
+            carb.log_warn(f"[VIEW] could not frame the track: {ex}")
+
+    def _manual_step_batch(self, count, budget_s=None):
+        """Advance up to `count` steps, one simulate/fetch pair each, stopping
+        early once `budget_s` of wall time has passed so the UI keeps drawing."""
         if not self._manual_active:
             return
         dt = self._manual_dt
+        t_end = None if budget_s is None else time.perf_counter() + budget_s
         for _ in range(count):
+            if t_end is not None and time.perf_counter() >= t_end:
+                break
             self._physx_sim.simulate_scene(self._scene_path_id, dt,
                                            self._manual_time)
             self._physx_sim.fetch_results_scene(self._scene_path_id)
             self._manual_time += dt
             self._on_physics_step(dt)
+        # The stage-update node is detached, so nothing else writes the pose
+        # back to USD: publish it once per frame so the viewport shows the
+        # ball moving. Output only -- the step loop reads PhysX, not USD.
+        try:
+            self._physx.update_transformations(False, True, False)
+        except Exception as ex:                            # noqa: BLE001
+            if not getattr(self, "_pose_publish_warned", False):
+                self._pose_publish_warned = True
+                carb.log_warn(f"[MANUAL] pose publish failed ({ex}); the "
+                              f"viewport will only update at the end")
 
     def _end_manual_stepping(self):
         """Hand PhysX back to the timeline."""
