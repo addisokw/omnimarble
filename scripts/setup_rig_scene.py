@@ -63,12 +63,48 @@ def ball_centre_at(mesh, x, y, r_ball, search_top=250.0):
     return float(hits[:, 2].max()) + r_ball
 
 
-def build_coil_barrel(profile, y, z, wall_outer=14.835):
+def open_span(mesh, y, r_ball, flat_z, tol_mm=1.0, reach=40.0):
+    """(x_lo, x_hi): the open span the printed track leaves at the coil.
+
+    Walk out from x = 0 along the ball's line and bisect to 0.005 mm for the
+    first x where the channel floor is back within tol_mm of the flat. That is
+    where the printed side pieces end, so the barrel can butt against them
+    exactly -- a barrel short of the ends leaves a gap the ball sags into and
+    strikes the far lip of (2.8 mm each side, ~10% of the speed per crossing,
+    in the Kit runs of 2026-09-25).
+    """
+    def on_track(x):
+        # Cast from INSIDE the bore (the ball centre's height): from above,
+        # the ray would stop on the outside of the flange around the bore.
+        hits, _, _ = mesh.ray.intersects_location(
+            np.array([[x, y, flat_z]]), np.array([[0.0, 0.0, -1.0]]))
+        return len(hits) > 0 and abs(hits[:, 2].max() + r_ball - flat_z) <= tol_mm
+
+    ends = []
+    for sign in (-1.0, 1.0):
+        if on_track(0.0):
+            raise SystemExit("the printed track has a floor at the coil centre; "
+                             "expected the former's span to be open")
+        lo, hi = 0.0, reach
+        if not on_track(sign * hi):
+            raise SystemExit(f"no track floor within {reach} mm of the coil")
+        while hi - lo > 0.005:
+            mid = 0.5 * (lo + hi)
+            if on_track(sign * mid):
+                hi = mid
+            else:
+                lo = mid
+        ends.append(sign * hi)
+    return ends[0], ends[1]
+
+
+def build_coil_barrel(profile, y, z, span, wall_outer=14.835):
     """The barrel through the coil section, which rig_assembly.stl omits.
 
-    side_entry ends at x = -19.98 and side_exit starts at +19.98, so the
-    assembly has a 40mm OPEN GAP at the coil -- because physically the wound
-    FORMER is the barrel there, and the former is a jig part, not a track part.
+    The side pieces stop at the former's faces, so the assembly has an OPEN
+    GAP at the coil -- because physically the wound FORMER is the barrel
+    there, and the former is a jig part, not a track part. `span` is that gap
+    as measured from the mesh (open_span); it must match the former length.
     Import the assembly alone and the ball drops straight out of the bore at
     the coil, which is exactly what happened the first time.
 
@@ -77,18 +113,23 @@ def build_coil_barrel(profile, y, z, wall_outer=14.835):
     former: groove root 14.385, barrel OR 14.835.
     """
     bore_r = profile.coil["bore_radius_mm"]
-    # Butt against the printed ends (side_entry stops at -19.98, side_exit
-    # starts at +19.98) rather than overlapping them: an overlap puts the
-    # barrel's outer wall through the channel walls and leaves a lip for
-    # the ball to strike. 128 sections so the bore is round enough that the
-    # ball is not rolling across a polygon.
-    length = 2 * 19.98
+    # Butt against the printed ends rather than overlapping them: an overlap
+    # puts the barrel's outer wall through the channel walls and leaves a lip
+    # for the ball to strike. 128 sections so the bore is round enough that
+    # the ball is not rolling across a polygon.
+    x_lo, x_hi = span
+    length = x_hi - x_lo
+    former = profile.coil["former_length_mm"]
+    if abs(length - former) > 0.3:
+        raise SystemExit(f"open span at the coil is {length:.2f} mm but the "
+                         f"former is {former:.2f} mm: the track and the profile "
+                         f"disagree about where the coil sits")
     tube = trimesh.creation.annulus(r_min=bore_r, r_max=wall_outer,
                                     height=length, sections=128)
     # annulus() is built along +Z; the barrel runs along travel (+X).
     tube.apply_transform(trimesh.transformations.rotation_matrix(
         math.pi / 2, [0, 1, 0]))
-    tube.apply_translation([0.0, y, z])
+    tube.apply_translation([0.5 * (x_lo + x_hi), y, z])
     return tube
 
 
@@ -308,12 +349,13 @@ def main():
     print(f"  rig quotes {track['release_v_ideal_mps']:.4f} m/s from a "
           f"{track['ramp_rise_mm']:.2f} mm rise")
 
-    barrel = build_coil_barrel(profile, ball_y, coil_axis_z)
+    span = open_span(mesh, ball_y, r_ball, flat_z)
+    barrel = build_coil_barrel(profile, ball_y, coil_axis_z, span)
     bb = barrel.bounds
     print(f"Coil barrel: bore r={profile.coil['bore_radius_mm']}mm on the coil "
           f"axis, x[{bb[0][0]:.1f},{bb[1][0]:.1f}] "
-          f"(rig_assembly.stl leaves this 40mm span open -- the wound former "
-          f"is the barrel there)")
+          f"(rig_assembly.stl leaves this {span[1] - span[0]:.2f} mm span open -- "
+          f"the wound former is the barrel there)")
     mesh = trimesh.util.concatenate([mesh, barrel])
 
     parts = build_track_usd(mesh)

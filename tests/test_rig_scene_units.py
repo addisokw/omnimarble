@@ -37,3 +37,24 @@ def test_rig_marble_mass_is_the_profile_mass_in_kg():
     assert m, "marble has no explicit physics:mass"
     mass_kg = load_profile(ROOT, "vbench_v0").marble["mass_kg"]
     assert abs(float(m.group(1)) - mass_kg) <= 0.01 * mass_kg
+
+
+def test_coil_barrel_fills_the_open_span_exactly():
+    """The coil barrel must butt against both printed side pieces.
+
+    The side pieces stop at the former's faces (+-22.78). A barrel built to
+    the old +-19.98 left a 2.8 mm gap each side that the ball sagged into and
+    struck the far lip of, losing ~10% of its speed per crossing.
+    """
+    pytest = __import__("pytest")
+    Usd = pytest.importorskip("pxr.Usd")
+    UsdGeom = pytest.importorskip("pxr.UsdGeom")
+    stage = Usd.Stage.Open(str(USD / "rig_track_geometry.usda"))
+    former = load_profile(ROOT, "vbench_v0").coil["former_length_mm"]
+    spans = []
+    for prim in stage.Traverse():
+        if prim.IsA(UsdGeom.Mesh):
+            lo, hi = UsdGeom.Mesh(prim).GetExtentAttr().Get()
+            spans.append((lo[0], hi[0]))
+    barrels = [s for s in spans if abs(s[0] + s[1]) < 0.5 and abs(s[1] - s[0] - former) < 0.3]
+    assert barrels, f"no mesh spans the {former} mm former centred on the coil: {spans}"
