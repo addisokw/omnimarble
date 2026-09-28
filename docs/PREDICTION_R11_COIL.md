@@ -429,3 +429,12 @@ Predicted break-even was ~27 V from single shots; the weak return kick is
 why 30 V was needed. The return is expected to sit on the far flank of this
 coil's fire-position curve (the pulse catches the ball ~4.5 mm past target,
 plus the trim). Next: retoffset -4 (then -8) at 30 V, then 28 / 27 V.
+
+retoffset -4 (return delivered at x = +17.78, i.e. EARLIER on the return
+path) made the return WORSE: raw -0.12..+0.05 (mean ~ -0.04), cycle at A
+0.24 m/s (from 0.28). So the return pulse was already catching the ball too
+early (upstream of the field's strong region), not late as first guessed.
+Consistent with B's readings: v_local 0.32-0.41 against v_fit 0.40-0.49,
+a ~ -1 m/s^2 -- the returning ball is still decelerating and arrives later
+than predicted; the old-coil trim adds only +1..+2 mm here. Forward kicks
+unaffected (+0.55..+0.64 at v_in 0.22-0.26). Next: retoffset +4, +8.
