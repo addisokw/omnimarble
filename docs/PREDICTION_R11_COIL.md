@@ -307,3 +307,36 @@ redesigned, keep single shots to exit speeds seen to stay on the track
 (40 V / 1500 us, exit ~1.5 m/s, was the highest without a reported
 derail), and do not run 49.8 V at 1500 us. Sustain on this coil needs a
 much lower voltage or gate anyway: kicks are 3-6x the old coil's.
+
+## C scored: fire-position curve, 30 V / 1500 us (2026-09-27)
+
+2 shots per offset, shared baseline (`sweep_firepos.py --shared-baseline`),
+file `logs/r11_firepos_30v_1500.csv` (vbench).
+
+| offset | coil dv mm/s (spread) | ratio to +9, measured | ratio, frozen |
+|---:|---:|---:|---:|
+| 0 | 370 (5) | 0.59 | 0.16 |
+| +3 | 528 (44) | 0.85 | 0.34 |
+| +6 | 617 (21) | 0.99 | 0.65 |
+| +9 | 623 (22) | 1 | 1 |
+| +12 | 390 (72) | 0.63 | 1.19 |
+| +15 | 226 (32) | 0.36 | 1.11 |
+| +18 | 109 (41) | 0.17 | 0.84 |
+
+- **C1 optimum: HIT.** Flat top at +6 to +9 (617 / 623), inside +6..+12.
+- **C2 shape: MISS** at every point but the reference.
+
+The miss has a simple form: **the measured curve is the frozen curve moved
+6 mm and scaled x1.27** (rms 32 mm/s over the 5 offsets the model grid
+covers). A bench offset o behaves like the model's o + 6. The old coil did
+the same (model peak +12, bench +6..+9), so the cause is common to both
+coils: either the ball is ~6 mm further downstream at the pulse than the
+assumed delivery (-3.2 mm from the fire target), or the model puts the ball's
+force peak ~6 mm too close to the coil centre. A ball-shot scope capture
+separates them (the ball's back-EMF locates it; ~5x the old coil's signal).
+
++9 at 30 V / 1500 us here: 623, against 576 on the kick run (8% apart,
+within the pair spreads).
+
+Operational: fire offset **+7 to +8** sits on the measured flat top for this
+coil; +9 loses under 1%.
