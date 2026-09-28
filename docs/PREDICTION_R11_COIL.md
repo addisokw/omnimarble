@@ -135,3 +135,39 @@ Delivered x = -22.78 + offset - 3.2.
 3. Fire-position sweep at 30 V / 1500 us, offsets 0 to +18 in steps of 3.
    Score C1-C2.
 4. Then, and only then, a 49.6 V fire-position check near the optimum.
+
+---
+
+## SCORED: A, blank captures (2026-09-27)
+
+8 of 10 points captured (20 V and 40 V at 1500 us failed to capture; not
+yet re-taken). Predictions scaled to each capture's measured rest voltage,
+which the linear circuit allows. Files: `data/captures/scope_r11_5can_*.csv`.
+
+| V rest | gate | I_pk meas / pred | t_pk us | I(cut) meas / pred | bank after meas / pred | charge-balance C uF | verdict |
+|---:|---:|---|---:|---|---|---:|---|
+| 9.96 | 700 | 44.0 / 43.6 | 582 | 41.1 / 43.0 | 7.30 / 7.52 | 9858 | HIT |
+| 9.96 | 1500 | 43.0 / 43.6 | 732 | 27.6 / 28.9 | 4.30 / 4.52 | 9520 | HIT |
+| 19.90 | 700 | 85.6 / 87.1 | 618 | 82.5 / 86.0 | 14.61 / 15.02 | 10094 | HIT |
+| 29.87 | 700 | 128.5 / 130.7 | 632 | 124.1 / 129.0 | 21.93 / 22.54 | 9752 | HIT |
+| 29.87 | 1500 | 128.6 / 130.7 | 620 | 84.2 / 86.5 | 12.94 / 13.56 | 9279 | HIT |
+| 39.90 | 700 | 169.7 / 174.6 | 662 | 167.1 / 172.3 | 29.44 / 30.11 | 9228 | HIT |
+| 49.78 | 700 | 211.9 / 217.8 | 615 | 208.1 / 215.0 | 36.67 / 37.57 | 9528 | HIT |
+| 49.79 | 1500 | 212.0 / 217.9 | 600 | 142.5 / 144.3 | 22.10 / 22.60 | 9496 | HIT |
+
+(t_pk at 10 V / 1500 us is on a flat top and 10 V has the coarsest shunt
+resolution; the 1500 us t_pk band was not separately declared.)
+
+- **A1 linear in V: HIT.** I_pk / V_rest = 4.25-4.42 A/V, all within 3% of
+  their mean (4.30); the 10 V point is the high one at the coarsest scale.
+  Measured 1.6% below the predicted 4.37.
+- **A2 later, lower peak: HIT.** 212 A at 600-660 us at 49.8 V, against the
+  old coil's 325-331 A at 380-500 us.
+- **A3 slower decay: HIT.** I(cut)/I_pk at 1500 us = 0.64 / 0.65 / 0.67 at
+  10 / 30 / 50 V, predicted 0.66 (old coil 0.38).
+
+Systematic, noted and not refitted: currents run 1-4.5% under the model,
+while the bank falls 0.2-0.9 V FURTHER than modelled. Less charge-per-volt
+than the fitted 9718 uF, i.e. the pulse capacitance is nearer the config's
+8785 uF, as the charge balance (9230-10090 uF over the whole window, which
+includes some recharge) also suggests.
