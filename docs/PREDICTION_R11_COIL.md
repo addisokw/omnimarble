@@ -390,3 +390,22 @@ L low by ~3 uH (2 sigma) shifting both absolute dL values up together.
 Declared before re-taking blanks: four more 30 V / 1500 us blanks, mean L
 **~52.4 uH -> position** (model coupling fine, ball ~6 mm further in);
 **~49 uH -> coupling high** (ball where assumed, ~3-4x the model's coupling).
+
+## Blank L re-measured: neither pure reading (2026-09-27)
+
+Four more 30 V / 1500 us blanks (`scope_r11_5can_30v_1500_b{2..5}.csv`):
+fitted L 49.1 / 49.8 / 50.5 / 50.7 / 50.1 -> **mean 50.05 uH, sem 0.38**
+(R 187.8 mohm, C 8.58 mF). Declared: 52.4 -> position, 49 -> coupling.
+52.4 is **rejected** (6 sem); 49 is **missed** by 2.8 sem. Both effects are
+present.
+
+Ball shots re-fitted with R and C held at the blank means: dL = 8.6 / 8.1 uH
+at +9, 2.4 uH at offset 0. Fitting dL = k * dL_model(x_assumed + s) to the
++9 / 0 pair: **s ~ 7.7 mm (5-12) further in than assumed, k ~ 1.15
+(1.0-1.5)**. At +9 the pulse catches the ball near x ~ -9, i.e. ~4.5 mm PAST
+the fire target (-13.78), not the 3.2 mm short that every model has assumed.
+
+Consistent with the fire-position curve (model shifted ~6 mm) and with kicks
+running x1.2-1.8 over the model. Suspect to check next: the firmware's
+leading-edge half-width convention in the fire timing (the Kit extension had
+exactly this kind of error, delivering 5 mm past target).
