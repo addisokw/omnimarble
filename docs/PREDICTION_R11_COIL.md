@@ -171,3 +171,32 @@ while the bank falls 0.2-0.9 V FURTHER than modelled. Less charge-per-volt
 than the fitted 9718 uF, i.e. the pulse capacitance is nearer the config's
 8785 uF, as the charge balance (9230-10090 uF over the whole window, which
 includes some recharge) also suggests.
+
+## B at 20 V, and a declared test for 30-49.6 V (written before any 30 V data)
+
+20 V (bank ~19.9 V), +9, coil dv = shot - paired roll:
+700 us: 140 / 126 (one pair missing) = **133 vs 103 predicted, x1.29: MISS
+high** (band 82-124). 1500 us: 216 / 213 / 230 = **220 vs 182, x1.21: HIT**
+(band 146-255). File `logs/r11_kick_20v.csv` (vbench).
+
+Two readings of an excess found at the LOWEST voltage, which the next
+voltages separate. Stated now so the 30/40/49.6 V data test them:
+
+- **Plain scale error** (the model's force is simply low for this coil and
+  ball): the excess is a constant factor, so dv/V^2 stays ~1.29x (700) and
+  ~1.21x (1500) the prediction at every voltage.
+- **A term linear in current** (a remanent magnetisation in the ball, the
+  candidate already named for the old coil's polarity-dependent entry
+  flank): the excess in mm/s grows only as V while the model grows as V^2,
+  so the ratio falls with voltage. Taking the 20 V excess (+30 mm/s at 700,
+  +38 at 1500) as linear in V:
+
+| V | 700 us ratio | 1500 us ratio |
+|---:|---:|---:|
+| 30 | 1.19 | 1.14 |
+| 40 | 1.14 | 1.10 |
+| 49.6 | 1.11 | 1.08 |
+
+Pair-to-pair spread is ~5%, so 30 V alone separates 1.29 from 1.19 only
+weakly; 40 and 49.6 V decide it. A remanent term also flips sign with coil
+polarity, which a reversed-lead run would confirm independently.
