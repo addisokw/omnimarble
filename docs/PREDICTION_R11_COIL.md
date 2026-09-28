@@ -224,3 +224,32 @@ Carried forward, nothing refitted:
 
 Above x1.40 at 1500 us the frozen band is exceeded: expected, and it will
 be scored as a MISS against the frozen number, with this note as context.
+
+## B at 40 V scored, and a declared history test (before the repeat)
+
+40 V, +9, coil dv: 700 us 509 / 631 / 590 = **577 vs 420, x1.37: MISS high**
+(band 336-504). 1500 us 1249 / 1281 (two pairs) = **1265 vs 741, x1.71:
+MISS high** (band 593-1037). Both also miss the carried expectation
+(1.10-1.18; ~1.5). File `logs/r11_kick_40v.csv` (vbench).
+
+Ratio to the frozen prediction, in the order the runs were made:
+700 us 1.29 / 1.17 / 1.37, 1500 us 1.21 / 1.39 / 1.71 at 20 / 30 / 40 V.
+Pair scatter grew to +-11% at 40 V (700 us), from ~+-5%.
+
+Two readings, and the test that separates them, declared before it runs:
+
+- **History (the ball is being magnetised).** Each run met a ball that had
+  just seen a stronger field than any before (the new coil's field per amp
+  is 2.2x the old one's; the ball's internal field reaches ~1 T). A
+  remanent moment adds a force linear in current on top of the induced
+  one, and grows with the largest field the ball has seen. This is the old
+  coil's persistent-magnetisation candidate (polarity-dependent entry
+  flank, decayed over days). **Prediction: 20 V repeated now reads well
+  above its first run**; if the whole 40 V excess at 1500 us (+524 mm/s) is
+  a remanent term linear in V, the 20 V repeat is ~2.4x the frozen 182,
+  and anything above ~1.5x at 1500 us counts for this reading.
+- **A force law steeper than I^2** (no memory). **Prediction: the 20 V
+  repeat reproduces its first run**, x1.29 / x1.21 within the ~10% scatter.
+
+Either way the 49.6 V point waits: under the history reading it would only
+magnetise the ball further and confound everything after it.
