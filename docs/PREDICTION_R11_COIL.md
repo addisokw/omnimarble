@@ -409,3 +409,23 @@ Consistent with the fire-position curve (model shifted ~6 mm) and with kicks
 running x1.2-1.8 over the model. Suspect to check next: the firmware's
 leading-edge half-width convention in the fire timing (the Kit extension had
 exactly this kind of error, delivering 5 mm past target).
+
+## First sustain on the R11 coil: 30 V / 1500 us, 5 cans, 1.0 A (2026-09-27)
+
+`sustain 1500 30 60`, fire offset +9, return trim empirical (1.7/v - 3.2
+gate), retoffset 0. 30 shots in 29.8 s, ended by the shot budget.
+
+- **Cycle at A (cycles 3-15): 0.25-0.34, mean 0.28 m/s** -- matches the old
+  coil's best (0.27 m/s at 49.8 V, 5 cans) at 30 V. The firmware's
+  "FALLING 0.863 -> 0.302" is the release pass dragging its trend; the cycle
+  itself is steady.
+- Forward kicks raw +0.51..+0.67 m/s (old coil ~+0.25). Return kicks weak:
+  -0.04..+0.23, mostly ~+0.1.
+- Every return fired "with what the bank has" at ~28.1 V (refire 28.47):
+  recharge from ~14 V does not finish inside a half-cycle.
+- Far ramp loses 0.37-0.43 m/s per excursion (fwd v_out 0.80-0.92).
+
+Predicted break-even was ~27 V from single shots; the weak return kick is
+why 30 V was needed. The return is expected to sit on the far flank of this
+coil's fire-position curve (the pulse catches the ball ~4.5 mm past target,
+plus the trim). Next: retoffset -4 (then -8) at 30 V, then 28 / 27 V.
