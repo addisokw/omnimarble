@@ -340,3 +340,28 @@ within the pair spreads).
 
 Operational: fire offset **+7 to +8** sits on the measured flat top for this
 coil; +9 loses under 1%.
+
+## Ball-shot capture at +9, 30 V / 1500 us: where is the ball? (2026-09-27)
+
+`data/captures/scope_r11_5can_ball_p9_30v_1500.csv`. Method: fit the series
+RLC to the gated current (t0, L, R, C) on the 30 V / 1500 us blank, then
+refit the ball shot with R and C held and only t0 and L free; the L
+difference is the ball's. Residuals 9-10 A rms (the trace's noise).
+
+- Blank: L = 49.1 +- 1.5 uH (the coil's 44.1 plus ~5 uH of loop wiring),
+  R 186 mohm, C 8.47 mF.
+- Ball: L = 59.4 +- 1.1 uH -> **dL = 10.3 +- 1.9 uH** (all-free fit: 8.6).
+
+The linear-sphere model (M = 3H, the same physics as the force) gives dL =
+2.7 uH at the assumed delivery x = -17.0 and at most ~9.5 uH at the coil
+centre. The measured value is beyond the model's reach anywhere; its 2-sigma
+low end (6.6 uH) needs the ball at x >= -10.6, i.e. the 6 mm shift seen in
+the fire-position curve. Two readings, not yet separated:
+
+- the ball's magnetic coupling is ~2-4x the linear-sphere model at these
+  fields (the same direction as the kick excess, x1.2-1.8), or
+- the ball is further in than assumed AND the coupling is somewhat high.
+
+Separating test: the same capture at a far-upstream offset (0, delivered
+x ~ -26, model dL 0.34 uH). A dL there of ~1 uH or more means the coupling
+itself is high; ~0.3 uH means position.
