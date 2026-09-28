@@ -365,3 +365,28 @@ the fire-position curve. Two readings, not yet separated:
 Separating test: the same capture at a far-upstream offset (0, delivered
 x ~ -26, model dL 0.34 uH). A dL there of ~1 uH or more means the coupling
 itself is high; ~0.3 uH means position.
+
+## Offset-0 capture scored, and a blank-independent reading (2026-09-27)
+
+Files: `scope_r11_5can_ball_p0_30v_1500.csv` (offset 0) and
+`scope_r11_5can_ball_p9_30v_1500_repeat.csv` (a second +9 shot: the first
+"p0" upload was fired before the offset was changed).
+
+| capture | L fit (R, C held) | dL vs blank 49.1 +- 1.5 |
+|---|---:|---:|
+| +9 | 59.4 +- 1.1 | 10.3 +- 1.9 |
+| +9 repeat | 59.0 +- 1.2 | 9.8 +- 2.0 |
+| 0 | 53.1 +- 0.9 | 4.0 +- 1.8 |
+
+By the declared rule (offset-0 dL >= ~1 uH -> coupling high) this reads as
+**coupling high**. But every dL shares the blank's L, the largest single
+uncertainty, and the rule did not allow for that. The blank-independent
+difference L(+9) - L(0) = **6.3 +- 1.4 uH**, against the linear-sphere model's
+2.35 uH at the assumed deliveries (-17 / -26; 2.8 sigma off) and **4.9 uH with
+the ball 6 mm further in** (-11 / -20; within 1 sigma). On that measure the
+data favour POSITION (the fire-position curve's 6 mm shift), with the blank's
+L low by ~3 uH (2 sigma) shifting both absolute dL values up together.
+
+Declared before re-taking blanks: four more 30 V / 1500 us blanks, mean L
+**~52.4 uH -> position** (model coupling fine, ball ~6 mm further in);
+**~49 uH -> coupling high** (ball where assumed, ~3-4x the model's coupling).
