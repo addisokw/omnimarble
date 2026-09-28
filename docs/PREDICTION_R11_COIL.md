@@ -464,3 +464,11 @@ vs 0.467, a ~ -1 m/s^2 at the station), and the forward leg times from the
 fit -> fires early -> weak kick -> slow next pass -> strong kick. The return
 leg already times from the local speed. Proposed: forward timing from
 v_local when A's fit shows deceleration (residual over threshold).
+
+36 V, retoffset +6, low release: cycle at A mean **0.47 m/s** (15 cycles,
+range 0.30-0.70), ~1.7x the old coil's best. Return kicks mean +0.30 (from
++0.11 at 30 V; three above +0.4). Forward kicks split by arrival speed as at
+33 V (slow 0.30-0.42: +0.41..+0.87; fast 0.46-0.64: +0.14..+0.48), so the
+forward timing on decelerating passes is the main remaining loss. Peak exit
+1.41 m/s (kick 13), no derail: 36 V is the ceiling until the B stopper is
+reworked. ~4.3 J per shot, ~110 J into the coil in 26 s (~15 K).
