@@ -438,3 +438,9 @@ Consistent with B's readings: v_local 0.32-0.41 against v_fit 0.40-0.49,
 a ~ -1 m/s^2 -- the returning ball is still decelerating and arrives later
 than predicted; the old-coil trim adds only +1..+2 mm here. Forward kicks
 unaffected (+0.55..+0.64 at v_in 0.22-0.26). Next: retoffset +4, +8.
+
+retoffset +4 (return delivered at x = +9.78): return raw mean +0.11 (kicks
+4-30, range +0.04..+0.22), cycle at A **0.31 m/s** (cycles 3-15). Return
+offset scan at 30 V / 1500 us so far, return mean / cycle: -4: -0.04 / 0.24;
+0: +0.08 / 0.28; +4: +0.11 / 0.31. Still rising; forward steady at ~+0.55.
+Next: +8.
