@@ -444,3 +444,12 @@ retoffset +4 (return delivered at x = +9.78): return raw mean +0.11 (kicks
 offset scan at 30 V / 1500 us so far, return mean / cycle: -4: -0.04 / 0.24;
 0: +0.08 / 0.28; +4: +0.11 / 0.31. Still rising; forward steady at ~+0.55.
 Next: +8.
+
+retoffset +8 (x = +5.78): return mean +0.13 (kicks 4-30), cycle 0.30.
+Plateau between +4 (+0.11 / 0.31) and +8 (+0.13 / 0.30): differences are
+within scatter; **retoffset +6** adopted. The logged return raw dv is biased
+LOW by ~0.08 m/s: B's whole-station fit reads ~0.08 above the ball's local
+speed as it leaves B (still decelerating), and raw dv uses the fit; the
+forward leg has no such bias (A's fit ~ local). True return ~+0.2 against
+forward ~+0.5; the offset scan has flattened, so timing is not the rest.
+Next: 28 V and 27 V at retoffset +6 (expect ~0.28 and ~0.27 m/s).
