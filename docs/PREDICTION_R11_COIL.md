@@ -453,3 +453,14 @@ speed as it leaves B (still decelerating), and raw dv uses the fit; the
 forward leg has no such bias (A's fit ~ local). True return ~+0.2 against
 forward ~+0.5; the offset scan has flattened, so timing is not the rest.
 Next: 28 V and 27 V at retoffset +6 (expect ~0.28 and ~0.27 m/s).
+
+33 V, retoffset +6, released from the single-shot height (the sustain
+height bounced the first kick off the B stopper at this voltage): first kick
+exits 1.0 m/s, stays on. Cycle at A over 15 cycles: mean **0.37 m/s**, but
+ALTERNATING 0.26 <-> 0.54. Forward kicks split by arrival speed: slow passes
+(0.26-0.31) +0.67..+0.78; fast passes (0.48-0.54) +0.03..+0.22. On fast
+passes A's whole-station fit reads ~15% above the local speed (e.g. 0.536
+vs 0.467, a ~ -1 m/s^2 at the station), and the forward leg times from the
+fit -> fires early -> weak kick -> slow next pass -> strong kick. The return
+leg already times from the local speed. Proposed: forward timing from
+v_local when A's fit shows deceleration (residual over threshold).
