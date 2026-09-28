@@ -253,3 +253,28 @@ Two readings, and the test that separates them, declared before it runs:
 
 Either way the 49.6 V point waits: under the history reading it would only
 magnetise the ball further and confound everything after it.
+
+## History test scored: NO memory (2026-09-27)
+
+20 V repeated with the same ball after the 30 and 40 V runs: 700 us
+136 / 130 / 121 = 129 (first run 133), 1500 us 224 / 220 / 220 = 221 (first
+run 220). x1.25 / x1.22 against the first run's x1.29 / x1.21. **The history
+(ball-magnetisation) reading is falsified**; the 30-40 V excess is not
+carried from shot to shot. The declared alternative stands: **the kick
+grows faster than I^2, reproducibly.** File `logs/r11_kick_20v_repeat.csv`.
+
+Local exponent of dv against bank voltage (current is linear in V, blanks
+A1): 700 us 1.8 (20-30 V, noisy) then 2.6 (30-40 V); 1500 us 2.3 then 2.7.
+The frozen model's exponent is ~2.05 (its only non-linearity is the ball
+moving further into the field during bigger kicks). A linear magnetisable
+ball cannot do this: whatever it is, the force per A^2 rises with current.
+Not diagnosed here; candidates are the ball's permeability rising with
+field below saturation (matters only if the ball's permeability is modest)
+and late-pulse physics already seen on the old coil.
+
+Declared for 49.6 V before running it, as an empirical extrapolation
+(nothing refitted in the model): exponent 2.0-2.9 from the 40 V point gives
+**700 us 890-1080 mm/s, 1500 us 2070-2360 mm/s** (frozen: 650 / 1151). A
+value below the range means the steepening stops, one above it means it
+continues to accelerate. Exit speeds of ~2.3-2.6 m/s land in the closed-top
+backstop, which is rated for 7-14 m/s.
