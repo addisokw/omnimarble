@@ -200,3 +200,27 @@ voltages separate. Stated now so the 30/40/49.6 V data test them:
 Pair-to-pair spread is ~5%, so 30 V alone separates 1.29 from 1.19 only
 weakly; 40 and 49.6 V decide it. A remanent term also flips sign with coil
 polarity, which a reversed-lead run would confirm independently.
+
+## B at 30 V scored, and the expectation carried to 40 / 49.6 V (before that data)
+
+30 V, +9, coil dv: 700 us 294 / 276 / 254 = **275 vs 235, x1.17: HIT**
+(band 188-282). 1500 us 612 / 572 / 543 = **576 vs 413, x1.39: HIT at the
+band edge** (330-578). File `logs/r11_kick_30v.csv` (vbench).
+
+Against the declared test: at **700 us** the ratio fell 1.29 -> 1.17, as the
+current-linear (remanent) reading predicted (1.19; scale error 1.29). At
+**1500 us** it ROSE 1.21 -> 1.39, which neither reading predicted (1.14 /
+1.21). A long-gate excess that grows with current is the old coil's
+signature (x1.06-1.11 at 4 cans, x1.27 at 5 cans, at 1500 us): late-pulse
+physics the model does not have (TWIN_AUDIT S-7, magnetisation lag
+candidate), now on a coil with 2.2x the field per amp.
+
+Carried forward, nothing refitted:
+
+| V | 700 us ratio | 1500 us ratio |
+|---:|---:|---:|
+| 40 | 1.10-1.18 (remanent term shrinking; late-pulse term small) | ~1.5 if the late-pulse excess keeps growing at +0.18 per 10 V; back to ~1.2 if the 30 V point was scatter |
+| 49.6 | 1.08-1.18 | ~1.65 on the same growth, i.e. ~1.9 m/s of coil dv |
+
+Above x1.40 at 1500 us the frozen band is exceeded: expected, and it will
+be scored as a MISS against the frozen number, with this note as context.
