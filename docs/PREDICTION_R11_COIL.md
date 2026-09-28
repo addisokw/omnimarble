@@ -278,3 +278,32 @@ Declared for 49.6 V before running it, as an empirical extrapolation
 value below the range means the steepening stops, one above it means it
 continues to accelerate. Exit speeds of ~2.3-2.6 m/s land in the closed-top
 backstop, which is rated for 7-14 m/s.
+
+## B at 49.6 V scored, and a CONTAINMENT LIMIT (2026-09-27)
+
+~49.8 V, +9, coil dv: 700 us 955 / 961 / 936 = **951: inside the declared
+890-1080; x1.46 the frozen 650, MISS high.** 1500 us 1991 / 1930 / 2206 =
+**2042: just below the declared 2070-2360; x1.77 the frozen 1151, MISS
+high.** File `logs/r11_kick_50v_repeat.csv` (vbench).
+
+Local exponent 40 -> 49.8 V: 2.3 (700 us), 2.2 (1500 us), down from 2.6-2.7
+at 30 -> 40 V. The extra force per amp rises through mid-range and levels
+off at the top, the shape a ball whose permeability rises with field and
+then approaches saturation would give. Candidate only.
+
+Summary of B, ratio to the frozen model at +9:
+
+| V | 700 us | 1500 us |
+|---:|---:|---:|
+| 20 | 1.29 / 1.25 (repeat) | 1.21 / 1.22 (repeat) |
+| 30 | 1.17 | 1.39 |
+| 40 | 1.37 | 1.71 |
+| 49.8 | 1.46 | 1.77 |
+
+**Containment.** At 49.8 V / 1500 us (exit ~2.3 m/s) the ball hit the B-side
+stopper hard enough to leave the track entirely. The "backstop rated for
+7-14 m/s" expectation above was wrong in practice. Until the stopper is
+redesigned, keep single shots to exit speeds seen to stay on the track
+(40 V / 1500 us, exit ~1.5 m/s, was the highest without a reported
+derail), and do not run 49.8 V at 1500 us. Sustain on this coil needs a
+much lower voltage or gate anyway: kicks are 3-6x the old coil's.
