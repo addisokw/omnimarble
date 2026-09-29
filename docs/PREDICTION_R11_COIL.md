@@ -540,3 +540,18 @@ alternating 0.26-0.54), 36 V twin 0.49 (bench 0.47, 0.30-0.70). The twin
 does not alternate: it has no A-side deceleration, so fast passes into A are
 not mistimed; for the same reason local forward timing gains only +0.013 in
 the twin. The A-side loss term (plan step 4) is what it lacks.
+
+## FROZEN before the run: 36 V sustain with local forward timing (2026-09-28)
+
+Settings: 5 cans, 1500 us, PSU 35.66 V / 1.0 A, fire offset +9, retoffset +6,
+firmware 61365bb (FIRE_FWD_LOCAL_V_SUSTAIN), low release (~0.3 m/s at A).
+
+- **Twin (uncorrected, 30 V map, local timing): cycle 0.51 m/s at A, band
+  +-0.06.** The twin cannot alternate (no A-side loss term), so it predicts
+  the MEAN only.
+- **Bench-side expectation, from the fix's mechanism:** forward kicks on
+  fast passes into A (>= 0.45 m/s fit) rise from +0.14..+0.48 to within
+  ~20% of the slow-pass kicks (+0.6..+0.87); the cycle's spread narrows from
+  0.30-0.70; the mean rises above the previous 0.47.
+- Scoring: cycle mean over cycles 3-15; forward kicks split by arrival speed
+  as in the 33/36 V analysis.
