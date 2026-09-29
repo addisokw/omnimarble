@@ -390,3 +390,23 @@ def test_cli_smoke(tmp_path):
     assert proc.returncode == 0, proc.stderr
     assert out.exists()
     assert "sustain ended" in proc.stdout
+
+
+def test_return_manual_offset_adds_on_top_of_the_trim(profile):
+    """Firmware `retoffset` adds to the empirical trim; the twin's
+    ret_manual_mm does the same, moving the return target by exactly that."""
+    base = run_sustain(profile, const_map(0.15), lossless(0.95),
+                       fast_bank(release_v=0.5, cycles=3, max_shots=6))
+    moved = run_sustain(profile, const_map(0.15), lossless(0.95),
+                        fast_bank(release_v=0.5, cycles=3, max_shots=6, ret_manual_mm=6.0))
+    r0 = [k for k in base.fired if k["leg"] == "ret"]
+    r6 = [k for k in moved.fired if k["leg"] == "ret"]
+    assert r0 and r6
+    assert r6[0]["x_target"] == pytest.approx(r0[0]["x_target"] - 6.0, abs=0.2)
+
+
+def test_forward_timing_rule_is_selectable(profile):
+    for rule in ("local", "fit"):
+        res = run_sustain(profile, const_map(0.15), lossless(0.95),
+                          fast_bank(release_v=0.5, cycles=2, max_shots=4, fwd_timing=rule))
+        assert [k for k in res.fired if k["leg"] == "fwd"]

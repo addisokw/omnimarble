@@ -340,7 +340,8 @@ class FiringController:
 
     def __init__(self, profile_firing, station, leg="fwd", profile_return=None,
                  on_us=None, manual_offset_mm=None, rearm_on_reject=False,
-                 incomplete_retries=1, coil_face_x_mm=COIL_FACE_X_MM):
+                 incomplete_retries=1, coil_face_x_mm=COIL_FACE_X_MM,
+                 fwd_local=False):
         """leg="fwd" is the shot the rig has always taken: station A, travel
         toward +x, reach `last_channel_to_coil_mm` (+ half-width + offset).
         leg="ret" is its mirror on the return: station B, travel toward -x,
@@ -352,6 +353,11 @@ class FiringController:
         on a wrong-way or incomplete pass instead of aborting, as the
         firmware's sustain mode does; a single shot still aborts.
         """
+        # fwd_local: time the FORWARD leg on the last-gap speed, as the
+        # firmware does in sustain since 61365bb (FIRE_FWD_LOCAL_V_SUSTAIN):
+        # a ball still slowing through A reads high on the whole-pass fit and
+        # the kick lands early. Single shots keep the fit.
+        self.fwd_local = bool(fwd_local)
         self.firing = profile_firing
         self.station = station
         self.leg = leg
@@ -541,7 +547,8 @@ class FiringController:
                                  + self.fire_offset_mm + self.trim_mm
                                  + self.manual_offset_mm)
             else:
-                self.v_transit_mps = self.v_in_mps
+                self.v_transit_mps = ((self.v_local_mps or self.v_in_mps)
+                                      if self.fwd_local else self.v_in_mps)
                 self.reach_mm = self.distance_mm
 
             transit_us = transit_us_to(self.reach_mm, self.v_transit_mps)

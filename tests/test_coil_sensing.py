@@ -386,3 +386,35 @@ def test_velocity_crossing_recovers_constant_velocity_exactly():
 
 def test_velocity_crossing_needs_motion():
     assert crossing_from_velocity_us(0.0, -10.0, 0.0, 1000.0) is None
+
+
+def _decel_pass(station, v_last, a, t0_us=0.0):
+    """Feed a pass leaving the station at v_last under constant a (< 0 =
+    slowing); returns the last crossing time."""
+    pitch = 22.14 / 1000.0
+    s4 = 4 * pitch
+    v0 = math.sqrt(v_last * v_last - 2 * a * s4)
+    t = t0_us
+    for i in range(5):
+        s = i * pitch
+        t = t0_us + (-v0 + math.sqrt(v0 * v0 + 2 * a * s)) / a * 1e6
+        station.record(i, t)
+    return t
+
+
+def test_forward_local_timing_on_a_slowing_pass():
+    """Sustain times the forward leg on the last-gap speed (firmware
+    FIRE_FWD_LOCAL_V_SUSTAIN, 61365bb); single shots keep the fit."""
+    fit_st = VirtualStation("A", list(range(5)), 22.14)
+    last = _decel_pass(fit_st, 0.48, -1.0)
+    fit_ctl = FiringController(FIRING, fit_st)
+    assert fit_ctl.update(last) == FiringController.ARMED
+    assert fit_ctl.v_transit_mps == pytest.approx(fit_ctl.v_in_mps)
+
+    loc_st = VirtualStation("A", list(range(5)), 22.14)
+    last = _decel_pass(loc_st, 0.48, -1.0)
+    loc_ctl = FiringController(FIRING, loc_st, fwd_local=True)
+    assert loc_ctl.update(last) == FiringController.ARMED
+    assert loc_ctl.v_transit_mps == pytest.approx(loc_st.velocity_local_mps())
+    assert loc_ctl.v_transit_mps < 0.95 * loc_ctl.v_in_mps    # the fit reads high
+    assert loc_ctl.fire_at_us > fit_ctl.fire_at_us + 5000       # fires > 5 ms later

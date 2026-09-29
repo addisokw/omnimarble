@@ -50,7 +50,7 @@ class SustainSettings:
                  psu_amps=1.0, psu_volts=49.6, charge_r_ohm=22.0,
                  recharge_frac=0.96, floor_frac=0.60, recharge_timeout_s=30.0,
                  pass_timeout_ms=20000.0, out_timeout_ms=5000.0,
-                 manual_offset_mm=None, incomplete_retries=1):
+                 manual_offset_mm=None, incomplete_retries=1, fwd_local=True):
         self.cans = int(cans)
         self.on_time_us = float(on_time_us)
         self.max_shots = int(max_shots)
@@ -65,6 +65,8 @@ class SustainSettings:
         self.out_timeout_ms = float(out_timeout_ms)
         self.manual_offset_mm = manual_offset_mm      # None: the profile's
         self.incomplete_retries = int(incomplete_retries)
+        # Forward leg timed on A's local speed (firmware FIRE_FWD_LOCAL_V_SUSTAIN).
+        self.fwd_local = bool(fwd_local)
 
     def to_dict(self):
         return dict(vars(self))
@@ -151,7 +153,8 @@ class SustainLoop:
             on_us=self.settings.on_time_us,
             manual_offset_mm=self.settings.manual_offset_mm,
             rearm_on_reject=True,
-            incomplete_retries=self.settings.incomplete_retries)
+            incomplete_retries=self.settings.incomplete_retries,
+            fwd_local=getattr(self.settings, "fwd_local", True))
         # In sustain the pass timeout is the firmware's SUSTAIN_PASS_TIMEOUT_MS:
         # no pass in this long means the marble has died somewhere clear of
         # the sensors.

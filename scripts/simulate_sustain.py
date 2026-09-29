@@ -81,6 +81,8 @@ class SustainConfig:
     fire_offset: float = 9.0
     ret_offset: object = "auto"        # "auto" (K/v trim under linear, 0 under quadratic) or mm
     timing_rule: str = "linear"        # return-leg rule: linear | quadratic
+    fwd_timing: str = "local"          # forward-leg speed: local (firmware sustain since 61365bb) | fit
+    ret_manual_mm: float = 0.0         # firmware `retoffset`: added ON TOP of the trim
     b_slope_scale: float = 1.0
     b_conservative: bool = False
     release_v: float = 1.0             # ball speed entering the flat zone at the start, m/s
@@ -264,8 +266,10 @@ def run_sustain(profile, imap, losses, cfg, imap_ret=None):
             # timing
             reach = cfg.last_channel_to_coil_mm + half + cfg.fire_offset
             if pass_leg == "fwd":
-                delay, info = fire_delay_us("linear", read, reach,
-                                            v_linear=read.v_fit)
+                delay, info = fire_delay_us(
+                    "linear", read, reach,
+                    v_linear=(read.v_local or read.v_fit) if cfg.fwd_timing == "local"
+                    else read.v_fit)
                 x_target = -COIL_FACE_X_MM + cfg.fire_offset
             else:
                 if cfg.ret_offset == "auto":
@@ -273,6 +277,7 @@ def run_sustain(profile, imap, losses, cfg, imap_ret=None):
                             if cfg.timing_rule == "linear" else 0.0)
                 else:
                     trim = float(cfg.ret_offset)
+                trim += float(cfg.ret_manual_mm)
                 rec["trim_mm"] = trim
                 reach += trim
                 delay, info = fire_delay_us(cfg.timing_rule, read, reach,
@@ -456,6 +461,10 @@ def build_parser():
     parser.add_argument("--max-shots", type=int, default=d.max_shots)
     parser.add_argument("--max-seconds", type=float, default=d.max_seconds)
     parser.add_argument("--kick-scale", type=float, default=d.kick_scale)
+    parser.add_argument("--fwd-timing", choices=["local", "fit"], default=d.fwd_timing,
+                        help="forward-leg speed (firmware sustain: local)")
+    parser.add_argument("--ret-manual", type=float, default=d.ret_manual_mm,
+                        help="firmware retoffset, mm, added on top of the trim")
     parser.add_argument("--shape-csv", default=d.shape_csv,
                         help="sweep_firepos CSV (offset_mm, coil_dv_mm_s) whose "
                              "normalised curve replaces the map's entry-side "
@@ -486,6 +495,7 @@ def config_from_args(args, gate_us=None):
         recharge_frac=args.recharge_frac, floor_frac=args.floor_frac,
         cycles=args.cycles, max_shots=args.max_shots, max_seconds=args.max_seconds,
         kick_scale=args.kick_scale, shape_csv=args.shape_csv,
+        fwd_timing=args.fwd_timing, ret_manual_mm=args.ret_manual,
         arm_latency_ms=args.arm_latency_ms,
         loss_form=args.loss_form, dt=args.dt)
 
