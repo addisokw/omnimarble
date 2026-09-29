@@ -54,6 +54,7 @@ from sustain_model import (  # noqa: E402
     FLAT_ZONE_X_MM,
     TrackLosses,
     bank_capacitance_F,
+    bank_retention_table,
     excursion_return,
     excursion_time_s,
     fire_delay_us,
@@ -181,7 +182,8 @@ def run_sustain(profile, imap, losses, cfg, imap_ret=None):
     n_ch = len(channels[st_in])
 
     bank = BankModel(bank_capacitance_F(profile, cfg.cans), cfg.charge_r,
-                     cfg.psu_volts, cfg.psu_amps)
+                     cfg.psu_volts, cfg.psu_amps,
+                     retention=bank_retention_table(profile, cfg.cans))
     v_start = cfg.psu_volts
     v_target = cfg.recharge_frac * v_start
     v_floor = cfg.floor_frac * v_start

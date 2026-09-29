@@ -595,9 +595,14 @@ def return_trim_mm(v_local, on_us, K=1.7, gate_mm_per_us=-0.004, ref_us=700,
 # ---------------------------------------------------------------------------
 # bank
 # ---------------------------------------------------------------------------
-def bank_retention(cans, gate_us):
-    """V(cut)/V(on) for a gate, interpolated in gate from the capture table."""
-    if cans >= 5:
+def bank_retention(cans, gate_us, table=None):
+    """V(cut)/V(on) for a gate, interpolated in gate from the capture table.
+    `table` ({gate_us: ratio}, e.g. a profile's retention_by_gate_us for the
+    R11 coil) replaces the built-in old-coil table when given."""
+    if table:
+        table = {float(g): float(r) for g, r in table.items()}
+        scale = 1.0
+    elif cans >= 5:
         table = BANK_RETENTION[5]
         scale = 1.0
     elif cans == 4:
@@ -633,7 +638,8 @@ class BankModel:
     (C 7.392 mF, R 22, V_psu 49.6); at 0.3 A ~1.0 s.
     """
 
-    def __init__(self, C_F, R_charge_ohm, V_psu, I_limit_A):
+    def __init__(self, C_F, R_charge_ohm, V_psu, I_limit_A, retention=None):
+        self.retention = retention
         self.C = float(C_F)
         self.R = float(R_charge_ohm)
         self.V_psu = float(V_psu)
@@ -675,7 +681,15 @@ class BankModel:
         return t
 
     def v_post_shot(self, v_fire, gate_us, cans):
-        return v_fire * bank_retention(cans, gate_us)
+        return v_fire * bank_retention(cans, gate_us, self.retention)
+
+
+def bank_retention_table(profile, cans):
+    """The profile's measured retention_by_gate_us for this can count, if any."""
+    if profile is None:
+        return None
+    entry = profile.circuit.get("pulse_measured_by_cans", {}).get(str(cans), {})
+    return entry.get("retention_by_gate_us") or None
 
 
 def bank_capacitance_F(profile, cans):

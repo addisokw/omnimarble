@@ -363,8 +363,11 @@ def main(argv=None):
     params = json.loads((ROOT / "config" / "coil_params.json").read_text())
     params["num_turns"] = profile.coil["num_turns"]
     params["length_mm"] = profile.coil["length_mm"]
-    from warp_bfield_solver import WarpBFieldSolver
-    solver = WarpBFieldSolver(params, chi_eff=3.0)
+    # The PINN covers the R15 coil; a profile with an explicit loop list
+    # (vbench_r11) gets the analytic loop solver.
+    from loop_field_solver import solver_for_profile
+    solver = solver_for_profile(profile, params)
+    print(f"field solver: {type(solver).__name__}")
 
     x_grid = _parse_range(args.x_range)
     v_list = [float(v) for v in args.v_in.split(",")]

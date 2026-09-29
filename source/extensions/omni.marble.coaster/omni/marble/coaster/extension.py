@@ -817,7 +817,8 @@ class MarbleCoasterExtension(omni.ext.IExt):
                 bank = sm.BankModel(
                     sm.bank_capacitance_F(self._profile, sustain_cfg.cans),
                     sustain_cfg.charge_r_ohm, sustain_cfg.psu_volts,
-                    sustain_cfg.psu_amps)
+                    sustain_cfg.psu_amps,
+                    retention=sm.bank_retention_table(self._profile, sustain_cfg.cans))
                 # V_start is the bank at the start of the run: the PSU's
                 # setpoint, as the firmware reads it before the first shot.
                 self._sustain = SustainLoop(

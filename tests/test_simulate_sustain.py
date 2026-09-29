@@ -410,3 +410,11 @@ def test_forward_timing_rule_is_selectable(profile):
         res = run_sustain(profile, const_map(0.15), lossless(0.95),
                           fast_bank(release_v=0.5, cycles=2, max_shots=4, fwd_timing=rule))
         assert [k for k in res.fired if k["leg"] == "fwd"]
+
+
+def test_profile_retention_table_overrides_the_old_coil_table():
+    from sustain_model import bank_retention
+    table = {"700": 0.735, "1500": 0.438}
+    assert bank_retention(5, 1500, table) == pytest.approx(0.438)
+    assert bank_retention(5, 1100, table) == pytest.approx(0.735 + (0.438 - 0.735) * 0.5)
+    assert bank_retention(5, 1500) == pytest.approx(0.314)      # built-in, old coil

@@ -23,6 +23,7 @@ firmware/config.py rather than trusting either alone.
 import argparse
 import ast
 import hashlib
+import copy
 import json
 import sys
 from pathlib import Path
@@ -74,7 +75,31 @@ OPTIONAL_CONSTANTS = ("BANK_UNIT_UF_PULSE", "LOOP_R_MOHM_PULSE",
                       "RET_OFFSET_DEFAULT_MM",
                       "SUSTAIN_RECHARGE_FRAC", "SUSTAIN_FIRE_FLOOR_FRAC",
                       "SUSTAIN_MAX_SHOTS", "SUSTAIN_MAX_SECONDS",
-                      "SUSTAIN_PASS_TIMEOUT_MS", "SUSTAIN_RECHARGE_TIMEOUT_S")
+                      "SUSTAIN_PASS_TIMEOUT_MS", "SUSTAIN_RECHARGE_TIMEOUT_S",
+                      # the R11 two-layer coil (vbench_r11 profile)
+                      "COIL_R11_2L_N_TURNS", "COIL_R11_2L_L_UH", "COIL_R11_2L_R_MOHM",
+                      "BANK_5CAN_UF_PULSE_R11", "LOOP_R_MOHM_PULSE_5CAN_R11",
+                      "LOOP_L_UH_PULSE_R11", "BANK_RETENTION_5CAN_R11",
+                      "FREEWHEEL_TAU_US_R11")
+
+# R11 two-layer winding, from omnimarble-vbench jig/coil_winder_2layer.scad:
+# layer 1 at r = center_r, 30 rings at z1 + k * pitch; layer 2 at layer2_r in
+# the seat (z1 + 29.5 p), the valleys z1 + (k + 0.5) p for k = 28..1, and the
+# last half turn in valley 0. z measured from the near face; the loops are
+# re-centred on the former midpoint (the coil centre, x = 0 on the rig).
+R11_CAD = {"center_r_mm": 11.0, "layer2_r_mm": 11.6995, "pitch_mm": 30.0 / 29.0,
+           "z1_mm": 7.524, "former_len_mm": 45.565}
+
+
+def r11_loops_mm():
+    c = R11_CAD
+    p, z1, mid = c["pitch_mm"], c["z1_mm"], c["former_len_mm"] / 2.0
+    loops = [[c["center_r_mm"], round(z1 + k * p - mid, 5), 1.0] for k in range(30)]
+    r2 = c["layer2_r_mm"]
+    loops.append([r2, round(z1 + 29.5 * p - mid, 5), 1.0])
+    loops += [[r2, round(z1 + (k + 0.5) * p - mid, 5), 1.0] for k in range(1, 29)]
+    loops.append([r2, round(z1 + 0.5 * p - mid, 5), 0.5])
+    return loops
 
 # The fitted track-loss table (scripts/fit_track_losses.py) is embedded in the
 # profile so the Kit extension carries the SAME numbers the 1-D twin runs on,
@@ -391,6 +416,64 @@ def build_profile(vbench):
     }
 
 
+R11_KEYS = ("COIL_R11_2L_N_TURNS", "COIL_R11_2L_L_UH", "COIL_R11_2L_R_MOHM",
+            "BANK_5CAN_UF_PULSE_R11", "LOOP_R_MOHM_PULSE_5CAN_R11",
+            "LOOP_L_UH_PULSE_R11", "BANK_RETENTION_5CAN_R11", "FREEWHEEL_TAU_US_R11")
+
+
+def build_r11_profile(base, fw):
+    """vbench_v0 with the R11 two-layer coil: explicit loop list, the fitted
+    5-can loop constants, bank retention and the declared freewheel tau.
+    None when the firmware config does not carry the R11 constants."""
+    if any(k not in fw for k in R11_KEYS):
+        return None
+    prof = copy.deepcopy(base)
+    coil = prof["coil"]
+    coil.update({
+        "variant": "R11_2L",
+        "num_turns": 60,
+        "turns_exact": float(fw["COIL_R11_2L_N_TURNS"]),
+        "loop_center_radius_mm": R11_CAD["center_r_mm"],
+        "length_mm": 30.0,
+        "loops_mm": r11_loops_mm(),
+        "loops_note": ("Ideal coaxial loops at the as-designed winding positions "
+                       "(jig/coil_winder_2layer.scad), [radius_mm, z_mm from the coil "
+                       "centre, weight]; the half turn has weight 0.5. Solved by "
+                       "scripts/loop_field_solver.py (the PINN covers the R15 coil only)."),
+    })
+    circ = prof["circuit"]
+    base5 = circ.get("pulse_measured_by_cans", {}).get("5", {})
+    retention = {str(int(g)): float(v) for g, v in fw["BANK_RETENTION_5CAN_R11"].items()}
+    circ["pulse_measured_by_cans"] = {
+        "_note": ("R11 coil: 5 cans only, fitted on the 1500 us blanks at 30 and 50 V "
+                  "(vbench config BANK_5CAN_UF_PULSE_R11 / LOOP_R_MOHM_PULSE_5CAN_R11). "
+                  "Other can counts have not been measured with this coil."),
+        "5": {
+            "capacitance_uF": float(fw["BANK_5CAN_UF_PULSE_R11"]),
+            "loop_resistance_ohm": float(fw["LOOP_R_MOHM_PULSE_5CAN_R11"]) / 1000.0,
+            **({"capacitance_100hz_uF": base5["capacitance_100hz_uF"]}
+               if "capacitance_100hz_uF" in base5 else {}),
+            "retention_by_gate_us": retention,
+        },
+    }
+    circ["cans_populated"] = 5
+    circ["measured"] = {
+        "inductance_uH": float(fw["LOOP_L_UH_PULSE_R11"]),
+        "coil_inductance_uH": float(fw["COIL_R11_2L_L_UH"]),
+        "coil_resistance_ohm": float(fw["COIL_R11_2L_R_MOHM"]) / 1000.0,
+        "loop_resistance_ohm": float(fw["LOOP_R_MOHM_PULSE_5CAN_R11"]) / 1000.0,
+        "freewheel_tau_us": float(fw["FREEWHEEL_TAU_US_R11"]),
+        "freewheel_note": ("DECLARED, not fitted: the J6 shunt cannot see the freewheel "
+                           "tail. The old coil's fitted 275 us path with the coil "
+                           "resistance difference (+57.5 mohm) gives ~360 us; carry a "
+                           "band (300-455 us) in any prediction that leans on it."),
+        "note": ("inductance_uH is the LOOP value from the blank fits (coil 44.1 + "
+                 "~5 uH of wiring); the discharge model uses it. coil_* are the 1 kHz "
+                 "LCR readings of the coil and leads alone."),
+    }
+    return prof
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -401,6 +484,8 @@ def main():
     args = parser.parse_args()
 
     imported = build_profile(args.vbench.resolve())
+    fw_for_r11 = parse_firmware_config(args.vbench.resolve() / "firmware" / "config.py")
+    imported_r11 = build_r11_profile(imported, fw_for_r11)
 
     if not PROFILE_PATH.exists():
         raise SystemExit(f"{PROFILE_PATH} not found -- create it with the "
@@ -410,8 +495,9 @@ def main():
     stored = doc.get("profiles", {}).get("vbench_v0")
 
     if args.check:
-        if stored == imported:
-            print("OK: vbench_v0 matches the rig")
+        stored_r11 = doc.get("profiles", {}).get("vbench_r11")
+        if stored == imported and stored_r11 == imported_r11:
+            print("OK: vbench_v0%s match the rig" % (" and vbench_r11" if imported_r11 else ""))
             return 0
         print("DRIFT: config/rig_profile.json disagrees with the rig.", file=sys.stderr)
         for key in sorted(set(imported) | set(stored or {})):
@@ -421,6 +507,10 @@ def main():
         return 1
 
     doc.setdefault("profiles", {})["vbench_v0"] = imported
+    if imported_r11 is not None:
+        doc["profiles"]["vbench_r11"] = imported_r11
+        print("wrote vbench_r11 (R11 two-layer coil, %d loops)"
+              % len(imported_r11["coil"]["loops_mm"]))
     PROFILE_PATH.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
     print(f"wrote vbench_v0 to {PROFILE_PATH.relative_to(ROOT)}")
     print(f"  pitch {imported['sensing']['pitch_mm']} mm, "

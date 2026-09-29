@@ -30,7 +30,7 @@ def legacy():
 
 def test_both_profiles_exist_and_legacy_is_the_default():
     """The default must stay legacy until the new reference run is captured."""
-    assert set(available_profiles(ROOT)) == {"legacy_gates_v1", "vbench_v0"}
+    assert set(available_profiles(ROOT)) == {"legacy_gates_v1", "vbench_v0", "vbench_r11"}
     doc = json.loads((ROOT / "config" / "rig_profile.json").read_text(encoding="utf-8"))
     assert doc["default_profile"] == "legacy_gates_v1"
     assert load_profile(ROOT).name == "legacy_gates_v1"
@@ -385,3 +385,21 @@ def test_importer_regenerates_the_shipped_profile_exactly():
         pytest.skip("sibling omnimarble-vbench checkout not present")
     importer = importlib.import_module("import_rig_geometry")
     assert importer.build_profile(vbench_dir) == _vbench_data()
+
+
+def test_r11_profile_carries_the_new_coil():
+    """vbench_r11: the R11 two-layer coil as an explicit loop list, the fitted
+    5-can loop constants, measured retention and the declared tail."""
+    r11 = load_profile(ROOT, "vbench_r11")
+    loops = r11.coil["loops_mm"]
+    assert len(loops) == 60
+    assert sum(w for _, _, w in loops) == pytest.approx(59.5)
+    zs = [z for _, z, w in loops for _ in [0]]
+    assert min(zs) == pytest.approx(-15.2585, abs=1e-3)
+    b = r11.bank(5)
+    assert b["capacitance_uF"] == pytest.approx(8720.0)
+    assert b["loop_resistance_ohm"] == pytest.approx(0.1889)
+    assert b["inductance_uH"] == pytest.approx(49.1)
+    assert b["inductance_uH"] * 1e-6 / b["freewheel_resistance_ohm"] * 1e6 == pytest.approx(360.0)
+    ret = r11.circuit["pulse_measured_by_cans"]["5"]["retention_by_gate_us"]
+    assert ret == {"700": 0.735, "1500": 0.438}

@@ -640,7 +640,8 @@ def main():
     params["num_turns"] = profile.coil["num_turns"]
     params["length_mm"] = profile.coil["length_mm"]
     from warp_bfield_solver import WarpBFieldSolver
-    solver = WarpBFieldSolver(params, chi_eff=3.0)
+    from loop_field_solver import solver_for_profile
+    solver = solver_for_profile(profile, params)
 
     print(f"Profile {profile.name}: {voltage:.1f} V, v_in {v_in:.3f} m/s, "
           f"marble {profile.marble['mass_kg']*1000:.2f} g "
