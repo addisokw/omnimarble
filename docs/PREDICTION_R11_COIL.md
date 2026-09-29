@@ -491,3 +491,52 @@ there ~0.1 m/s, safe), dL against the same five blanks:
 
 Errors per capture are ~1.2 uH, so this decides it. (+3 gives 4.4 vs 2.2 uH
 and +6 gives 6.6 vs 4.5: weaker.)
+
+## The R11 coil in the sim: what the full simulator says (2026-09-28)
+
+Profile `vbench_r11` (loop list, fitted 5-can loop L 49.1 uH / R 188.9 mohm /
+C 8720 uF, retention, declared 360 us tail) with the analytic loop solver.
+`simulate_rig_shot.py --rig-profile vbench_r11`, measured blank current
+injected, v_in 0.25, the rig's own +9 timing:
+
+| gate | V | sim dv | bench dv | bench / sim |
+|---:|---:|---:|---:|---:|
+| 700 | 20 | 117 | 131 | 1.12 |
+| 700 | 30 | 260 | 275 | 1.06 |
+| 700 | 40 | 466 | 577 | 1.24 |
+| 700 | 50 | 743 | 951 | 1.28 |
+| 1500 | 30 | 463 | 576-623 | 1.24-1.35 |
+| 1500 | 50 | 1567 | 2042 | 1.30 |
+
+**The "kick grows faster than I^2" finding is withdrawn.** It came from the
+frozen script's assumption that rolling is restored instantly. The full
+simulator integrates slip: after a big kick the ball is still sliding when
+it crosses B, so B reads the higher linear speed. At 49.8 V / 1500 us that
+is +19% (1567 vs 1314 mm/s with slip forbidden; 30 V: no difference). With
+slip, the model's 50/30 V ratio at 1500 us is 3.38 against the bench's
+3.28-3.55. What remains is a roughly constant x1.1-1.3 scale, consistent with
+the delivery-position shift (s ~ +8 mm) and coupling (k ~ 1.14) from the
+captures. (Friction coefficient 0.3 is assumed; it sets the size of the
+sliding effect.)
+
+Impulse maps committed: `config/impulse_maps/impulse_map_r11_5can_{30v,50v}_1500us.json`.
+The twin's V^2 rescale does not carry the sliding growth, so use the map
+nearest the operating voltage (30 V for 30-36 V).
+
+**Twin vs bench sustain, 30 V / 1500 us, uncorrected (kick-scale 1), bench's
+fit timing:**
+
+| retoffset | bench cycle | twin | twin x1.3 |
+|---:|---:|---:|---:|
+| -4 | 0.24 | 0.246 | 0.261 |
+| 0 | 0.28 | 0.327 | 0.349 |
+| +4 | 0.31 | 0.342 | 0.378 |
+| +6 | 0.31 | 0.316 | 0.358 |
+| +8 | 0.30 | 0.273 | 0.320 |
+
+Uncorrected, mean |error| 0.024 m/s; the twin's optimum is sharper and
+~2 mm earlier than the bench's plateau. At +6: 33 V twin 0.40 (bench 0.37,
+alternating 0.26-0.54), 36 V twin 0.49 (bench 0.47, 0.30-0.70). The twin
+does not alternate: it has no A-side deceleration, so fast passes into A are
+not mistimed; for the same reason local forward timing gains only +0.013 in
+the twin. The A-side loss term (plan step 4) is what it lacks.
