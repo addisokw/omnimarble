@@ -472,3 +472,22 @@ range 0.30-0.70), ~1.7x the old coil's best. Return kicks mean +0.30 (from
 forward timing on decelerating passes is the main remaining loss. Peak exit
 1.41 m/s (kick 13), no derail: 36 V is the ceiling until the B stopper is
 reworked. ~4.3 J per shot, ~110 J into the coil in 26 s (~15 K).
+
+## Capture method committed; declared test at +18 (2026-09-28, before the capture)
+
+`scripts/fit_ball_capture.py` (tests in `tests/test_fit_ball_capture.py`)
+is the committed version of the dL method above. Onset is now found on a
+20-sample moving average; that moves the blanks' absolute L by ~0.8 uH
+(49.25 +- 0.40 mean) but not the ball dL values (+9: 8.7 / 8.3, 0: 2.6 uH)
+or the joint fit (**s = +8.1 +- 3.2 mm, k = 1.14 +- 0.30**).
+
+Declared for a ball-shot capture at **offset +18**, 30 V / 1500 us (kick
+there ~0.1 m/s, safe), dL against the same five blanks:
+
+- **position reading** (ball ~8 mm further in than assumed, k 1.14):
+  **~11 uH** (the ball sits near the coil centre, where dL levels off);
+- **coupling reading** (ball where assumed, k 3.15 to match +9):
+  **~25 uH**.
+
+Errors per capture are ~1.2 uH, so this decides it. (+3 gives 4.4 vs 2.2 uH
+and +6 gives 6.6 vs 4.5: weaker.)
