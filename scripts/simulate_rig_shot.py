@@ -254,14 +254,23 @@ def simulate_shot(profile, solver, cans, voltage, v_in_mps, on_time_us=None,
                   fire_offset_mm=None, rolling_resistance=0.0,
                   friction=DEFAULT_FRICTION, allow_spin=True,
                   finite_size=True, dt=DEFAULT_DT_S, max_time_s=2.0,
-                  current_fn=None, current_peak=None, tilt_deg=None):
+                  current_fn=None, current_peak=None, tilt_deg=None,
+                  mag_tau_us=0.0):
     """One shot down the flat zone. Returns a dict of observables.
 
     tilt_deg: the run rises this much in the direction of the shot (the
     vbench kicker rig is tilted down toward its launch pocket, so a shot
-    climbs). None takes profile track.tilt_deg, default 0 (the U-rig)."""
+    climbs). None takes profile track.tilt_deg, default 0 (the U-rig).
+
+    mag_tau_us: the ball's magnetisation follows the field with this first-order
+    lag (eddy currents in the conducting steel; docs/TWIN_AUDIT.md's
+    "magnetisation lag", unmodelled until 2026-11). The induced moment relaxes
+    toward chi V B / mu0 and on toward zero after the pulse; the force is that
+    moment on the field gradient. 0 is the instantaneous model, unchanged."""
     if tilt_deg is None:
         tilt_deg = float(profile.track.get("tilt_deg", 0.0))
+    m_lag = 0.0                               # lagged moment, same units as chi V B / mu0
+    lag_k = math.exp(-dt / (mag_tau_us * 1e-6)) if mag_tau_us > 0 else 0.0
     F_slope = -float(profile.marble["mass_kg"]) * (GRAVITY_MM_S2 / 1000.0) * math.sin(math.radians(tilt_deg))
     bank = profile.bank(cans)
     marble = profile.marble
@@ -414,8 +423,15 @@ def simulate_shot(profile, solver, cans, voltage, v_in_mps, on_time_us=None,
             chi_used = min(chi_eff, B_sat / max(abs(Bz), 1e-12))
             # fs_factor corrects the point-dipole approximation; it is 1.0
             # until the shot fires and the ball's position is known.
-            F_mN = ((chi_used * V_marble / MU_0_MM)
-                    * (Br * dBz_dr + Bz * dBz_dz) * fs_factor)
+            if mag_tau_us > 0:
+                # on the axis Br = dBz_dr = 0, so the instantaneous force is
+                # (chi V Bz / mu0) dBz_dz: lag the moment, keep the gradient
+                m_eq = chi_used * V_marble / MU_0_MM * Bz
+                m_lag = m_eq + (m_lag - m_eq) * lag_k
+                F_mN = m_lag * dBz_dz * fs_factor
+            else:
+                F_mN = ((chi_used * V_marble / MU_0_MM)
+                        * (Br * dBz_dr + Bz * dBz_dz) * fs_factor)
 
             # Motional eddy drag. Now that it is expressed via dB/dz it is
             # step-size independent and cheap (the gradient is already to

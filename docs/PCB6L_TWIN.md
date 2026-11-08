@@ -52,3 +52,29 @@ kicker 2.5 deg, v 0.85, 30 V: peaks, bench vs twin
 
 kicker 4 deg base, v 0.92, 30 V / 1500 us: twin +14.1 mm 852 | bench -1.3 mm 1055 | ratio 1.24, shift -15.3 mm
 ```
+
+## Magnetisation lag: ruled out as the cause of the position shift (2026-11-08)
+
+
+
+`simulate_shot(mag_tau_us=...)`: the ball's moment relaxes toward chi V B / mu0 with a first-order
+
+lag (`scripts/pcb6l_lag_scan.py`, `docs/pcb6l_lag_scan.json`). Peak position against tau:
+
+
+
+```
+     0  peak +14.5 mm   785 w8        peak +14.1 mm   830           peak +14.1 mm   852           
+  1000  peak +14.6 mm   388 w8        peak +14.1 mm   411           peak +14.0 mm   425           
+  3000  peak +14.6 mm   171 w8        peak +14.1 mm   183           peak +14.1 mm   191           
+  6000  peak +14.6 mm    92 w8        peak +14.1 mm   100           peak +14.1 mm   104           
+ 10000  peak +14.7 mm    57 w8        peak +14.1 mm    62           peak +14.1 mm    65           
+
+```
+
+The lag only scales the height: an air-core coil's gradient exists only while current flows
+(~1.5 ms gate + ~1 ms tail), so however slowly the ball magnetises, the force stays inside
+that window, where the ball moves at most ~2.3 mm. The bench's 6-15 mm upstream shift must be
+where the coil's field actually peaks (stack off-centre in the carrier) or where the ball is at
+gate-on against the firmware's estimate (detection half-width, timing). Next: measure the DC
+field profile along the bore (vbench docs/BFIELD_WAND.md).
