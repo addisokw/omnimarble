@@ -254,8 +254,15 @@ def simulate_shot(profile, solver, cans, voltage, v_in_mps, on_time_us=None,
                   fire_offset_mm=None, rolling_resistance=0.0,
                   friction=DEFAULT_FRICTION, allow_spin=True,
                   finite_size=True, dt=DEFAULT_DT_S, max_time_s=2.0,
-                  current_fn=None, current_peak=None):
-    """One shot down the flat zone. Returns a dict of observables."""
+                  current_fn=None, current_peak=None, tilt_deg=None):
+    """One shot down the flat zone. Returns a dict of observables.
+
+    tilt_deg: the run rises this much in the direction of the shot (the
+    vbench kicker rig is tilted down toward its launch pocket, so a shot
+    climbs). None takes profile track.tilt_deg, default 0 (the U-rig)."""
+    if tilt_deg is None:
+        tilt_deg = float(profile.track.get("tilt_deg", 0.0))
+    F_slope = -float(profile.marble["mass_kg"]) * (GRAVITY_MM_S2 / 1000.0) * math.sin(math.radians(tilt_deg))
     bank = profile.bank(cans)
     marble = profile.marble
     r_ball = float(marble["radius_mm"])
@@ -420,7 +427,7 @@ def simulate_shot(profile, solver, cans, voltage, v_in_mps, on_time_us=None,
                 "volume_mm3": V_marble,
             })
 
-        F_N = F_mN * 1e-3
+        F_N = F_mN * 1e-3 + F_slope             # the slope acts at the centre too
         a_em = (F_N / mass_kg) * 1000.0        # mm/s^2
 
         # -- translation + spin, coupled by friction ------------------------

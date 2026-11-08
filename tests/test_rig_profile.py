@@ -30,7 +30,8 @@ def legacy():
 
 def test_both_profiles_exist_and_legacy_is_the_default():
     """The default must stay legacy until the new reference run is captured."""
-    assert set(available_profiles(ROOT)) == {"legacy_gates_v1", "vbench_v0", "vbench_r11"}
+    assert set(available_profiles(ROOT)) == {"legacy_gates_v1", "vbench_v0", "vbench_r11",
+                                             "vbench_pcb6l"}
     doc = json.loads((ROOT / "config" / "rig_profile.json").read_text(encoding="utf-8"))
     assert doc["default_profile"] == "legacy_gates_v1"
     assert load_profile(ROOT).name == "legacy_gates_v1"
@@ -385,6 +386,23 @@ def test_importer_regenerates_the_shipped_profile_exactly():
         pytest.skip("sibling omnimarble-vbench checkout not present")
     importer = importlib.import_module("import_rig_geometry")
     assert importer.build_profile(vbench_dir) == _vbench_data()
+
+
+def test_pcb6l_profile_carries_the_stack():
+    """vbench_pcb6l: 14 parallel boards x 6 layers x 8 rings, weights summing to
+    the stack's ~43 effective turns, the PCB6L blank fit, a declared tail, and
+    the U-rig's flat track (no tilt) unless a caller says otherwise."""
+    p = load_profile(ROOT, "vbench_pcb6l")
+    loops = p.coil["loops_mm"]
+    assert len(loops) == 14 * 6 * 8
+    assert abs(sum(l[2] for l in loops) - 7.2 * 6) < 1e-3
+    zs = [l[1] for l in loops]
+    assert abs(max(zs) + min(zs)) < 1e-3 and 16.0 < max(zs) - min(zs) < 17.15
+    assert all(8.45 < l[0] < 15.05 for l in loops)
+    b = p.bank(5)
+    assert b["capacitance_uF"] == 8370.0 and abs(b["loop_resistance_ohm"] - 0.1413) < 1e-9
+    assert p.circuit["measured"]["inductance_uH"] == 27.5
+    assert p.track.get("tilt_deg", 0.0) == 0.0
 
 
 def test_r11_profile_carries_the_new_coil():

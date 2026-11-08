@@ -51,6 +51,10 @@ FIRMWARE_CONSTANTS = (
 # ESR. L is NOT in this list -- it was confirmed at 1 kHz and 10 kHz and does
 # not move. Optional, so an older firmware/config.py still imports.
 OPTIONAL_CONSTANTS = ("BANK_UNIT_UF_PULSE", "LOOP_R_MOHM_PULSE",
+                      # PCB6L stacked-board coil (vbench pcbcoil/, BRINGUP §5-§7)
+                      "COIL_PCB6L_L_UH", "COIL_PCB6L_R_MOHM",
+                      "BANK_5CAN_UF_PULSE_PCB6L", "LOOP_R_MOHM_PULSE_5CAN_PCB6L",
+                      "LOOP_L_UH_PULSE_PCB6L",
                       "BANK_2CAN_UF_PULSE", "LOOP_R_MOHM_PULSE_2CAN",
                       "BANK_3CAN_UF_PULSE", "LOOP_R_MOHM_PULSE_3CAN",
                       "BANK_4CAN_UF_PULSE", "LOOP_R_MOHM_PULSE_4CAN",
@@ -474,6 +478,83 @@ def build_r11_profile(base, fw):
     return prof
 
 
+PCB6L_KEYS = ("COIL_PCB6L_L_UH", "COIL_PCB6L_R_MOHM", "BANK_5CAN_UF_PULSE_PCB6L",
+              "LOOP_R_MOHM_PULSE_5CAN_PCB6L", "LOOP_L_UH_PULSE_PCB6L")
+
+# As built (vbench pcbcoil/BRINGUP.md §2c, boards/REVIEW_6L.md, review_sim.py):
+# 14 boards of 1.068 mm clamped to 17.15 mm of copper, wired in PARALLEL; each
+# board six layers of ~7.2 series turns between r 8.45 and 15.05 mm, modelled
+# as 8 rings of 0.62 mm per layer. A ring carries board current x 7.2/8, and a
+# board carries 1/14 of the coil current, so each ring's weight (turns at the
+# full coil current) is 7.2 / 8 / 14.
+PCB6L_CAD = {"n_boards": 14, "board_t_mm": 1.068, "stack_mm": 17.15,
+             "r_in_mm": 8.45, "r_out_mm": 15.05, "trace_w_mm": 0.62,
+             "rings_per_layer": 8, "series_turns_per_layer": 7.2,
+             "cu_um": [70, 61, 61, 61, 61, 70]}
+
+
+def pcb6l_loops_mm():
+    c = PCB6L_CAD
+    n, bt = c["n_boards"], c["board_t_mm"]
+    pitch = (c["stack_mm"] - bt) / (n - 1)
+    w, nr = c["trace_w_mm"], c["rings_per_layer"]
+    radii = [c["r_in_mm"] + w / 2 + k * (c["r_out_mm"] - c["r_in_mm"] - w) / (nr - 1)
+             for k in range(nr)]
+    weight = c["series_turns_per_layer"] / nr / n
+    cu = [t / 1000.0 for t in c["cu_um"]]
+    zs = []
+    for b in range(n):
+        for li, t in enumerate(cu):
+            zs.append(b * pitch + 0.02 + li / (len(cu) - 1) * (bt - 0.04 - t) + t / 2)
+    mid = 0.5 * (min(zs) + max(zs))
+    return [[round(r, 4), round(z - mid, 4), round(weight, 6)] for z in zs for r in radii]
+
+
+def build_pcb6l_profile(base, fw):
+    """A rig profile with the PCB6L parallel stack: loops from the as-built
+    geometry, the 1500 us blank fit for the loop (vbench config *_PCB6L), and
+    a freewheel tau DECLARED from the coil's own L/R. None without the keys."""
+    if any(k not in fw for k in PCB6L_KEYS):
+        return None
+    prof = copy.deepcopy(base)
+    loops = pcb6l_loops_mm()
+    coil = prof["coil"]
+    coil.update({
+        "variant": "PCB6L_parallel14",
+        "num_turns": 43,
+        "turns_exact": round(sum(l[2] for l in loops), 3),
+        "loop_center_radius_mm": round(0.5 * (PCB6L_CAD["r_in_mm"] + PCB6L_CAD["r_out_mm"]), 3),
+        "length_mm": PCB6L_CAD["stack_mm"],
+        "loops_mm": loops,
+        "loops_note": ("Rings of the as-built PCB6L stack (14 parallel boards x 6 layers x 8 "
+                       "rings, scripts/import_rig_geometry.py PCB6L_CAD), [radius_mm, z_mm "
+                       "from the coil centre, weight = turns at the full coil current]. "
+                       "Equal current sharing between boards (REVIEW_6L: 3% end-to-middle)."),
+    })
+    L_loop = float(fw["LOOP_L_UH_PULSE_PCB6L"])
+    R_coil = float(fw["COIL_PCB6L_R_MOHM"]) / 1000.0
+    tau = round(L_loop / (R_coil + 0.005), 1)
+    circ = prof["circuit"]
+    circ["pulse_measured_by_cans"] = {
+        "_note": ("PCB6L coil: 5 cans only, series-RLC fit to the 1500 us blanks at "
+                  "10/20/30 V (vbench pcbcoil/BRINGUP.md §7)."),
+        "5": {"capacitance_uF": float(fw["BANK_5CAN_UF_PULSE_PCB6L"]),
+              "loop_resistance_ohm": float(fw["LOOP_R_MOHM_PULSE_5CAN_PCB6L"]) / 1000.0},
+    }
+    circ["cans_populated"] = 5
+    circ["measured"] = {
+        "inductance_uH": L_loop,
+        "coil_inductance_uH": float(fw["COIL_PCB6L_L_UH"]),
+        "coil_resistance_ohm": R_coil,
+        "loop_resistance_ohm": float(fw["LOOP_R_MOHM_PULSE_5CAN_PCB6L"]) / 1000.0,
+        "freewheel_tau_us": tau,
+        "freewheel_note": ("DECLARED, not observed: L_loop / (R_coil + 5 mohm diode path) "
+                           "= %.0f us. The shunt can't see the tail." % tau),
+        "note": "inductance_uH is the loop value from the blank fit; coil_* are 1 kHz LCR.",
+    }
+    return prof
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -481,7 +562,23 @@ def main():
                         help="path to the omnimarble-vbench checkout")
     parser.add_argument("--check", action="store_true",
                         help="verify the stored profile matches the rig; exit 1 on drift")
+    parser.add_argument("--pcb6l-only", action="store_true",
+                        help="write only vbench_pcb6l, on the STORED vbench_v0 (U-rig) "
+                             "geometry, leaving every other profile untouched")
     args = parser.parse_args()
+
+    if args.pcb6l_only:
+        doc = json.loads(PROFILE_PATH.read_text(encoding="utf-8"))
+        fw = parse_firmware_config(args.vbench.resolve() / "firmware" / "config.py")
+        prof = build_pcb6l_profile(doc["profiles"]["vbench_v0"], fw)
+        if prof is None:
+            raise SystemExit("vbench config lacks the PCB6L constants: %s" % (PCB6L_KEYS,))
+        doc["profiles"]["vbench_pcb6l"] = prof
+        PROFILE_PATH.write_text(json.dumps(doc, indent=2) + "\n", encoding="utf-8")
+        print("wrote vbench_pcb6l (%d loops, %.2f effective turns, freewheel tau %.0f us)"
+              % (len(prof["coil"]["loops_mm"]), prof["coil"]["turns_exact"],
+                 prof["circuit"]["measured"]["freewheel_tau_us"]))
+        return 0
 
     imported = build_profile(args.vbench.resolve())
     fw_for_r11 = parse_firmware_config(args.vbench.resolve() / "firmware" / "config.py")
