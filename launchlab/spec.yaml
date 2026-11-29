@@ -1,0 +1,44 @@
+# launchlab/spec.yaml -- what "a reliable launcher" means, as numbers.
+#
+# Every design the optimiser scores, and every prediction the model freezes, is judged against
+# this file. Change it deliberately (and say why in the commit): it is the requirement, not a
+# tuning knob. Values marked ASSUMED are first guesses to be confirmed.
+
+ball:
+  diameter_mm: 12.70
+  mass_kg: 0.0085            # scale, 2026-08-25 (track/rig.py)
+  material: chrome steel (AISI 52100)
+
+duty:                        # what the launcher is asked to do
+  entry_speed_mps: [0.3, 1.5]   # ball arriving, either direction            ASSUMED band
+  exit_speed_mps: [0.8, 4.2]    # commanded exit: Mk2 crest .. Top Thrill 2 launch 3 at 1:200
+  min_gap_s: 0.8                # shortest time between launches (Top Thrill 2 launch 2 -> 3)
+  launches_per_minute: 6        # sustained                                   ASSUMED
+
+reliability:                 # judged over N simulated launches with every variation drawn in
+  n_launches: 1000
+  success_rate_min: 0.995       # ball leaves the launcher on the track, forward, in the speed band
+  exit_speed_tol: 0.05          # |v_exit / v_commanded - 1| for a launch to count
+  variations:                   # 1-sigma unless noted; measured where a source is given
+    fire_position_mm: 0.7         # IR timing scatter, 2026-11-17 (TEST_PLAN_COIL_TRIGGER_30V)
+    fire_position_bias_mm: 1.0    # residual early bias with measured deceleration, same source
+    bank_voltage_frac: 0.005
+    entry_speed_meas_frac: 0.02
+    track_loss_frac: 0.25         # run-to-run rolling loss                    ASSUMED
+    ball_lateral_mm: 0.5          # ball off the bore axis                     ASSUMED
+    coil_temp_c: [20, 60]         # uniform; copper resistance follows
+
+safety:                      # hard constraints: a design that breaks one is not scored
+  bank_voltage_max_v: 55.0      # SELV; part ratings and bring-up assume it (AGENTS.md)
+  stored_energy_max_j: 20.0     # 5 x 1909 uF at 55 V is 14.4 J                ASSUMED cap
+  coil_temp_max_c: 60.0         # touchable; printed carrier softens above it
+  fet_current_margin: 0.7       # peak / I_DM
+  diode_surge_margin: 0.7       # peak freewheel / IFSM
+  fault_cases: [gate_stuck_on, coil_shorted, ball_stuck_in_bore]   # each must end inside ratings
+  hand_solderable_only: true    # no bottom-terminal packages, no sub-0805 (AGENTS.md)
+
+objectives:                  # the Pareto front's axes (not constraints)
+  - maximise: success_rate
+  - minimise: cost_usd          # boards + caps + driver, small quantity
+  - minimise: energy_per_launch_j
+  - minimise: build_steps       # hand operations to assemble
