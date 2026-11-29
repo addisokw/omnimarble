@@ -158,6 +158,44 @@ get 95% / 75% / 43% of the peak. So the spec's +-5% needs ~1 mm or better. The M
 (a rolling ball) measured 0.5-0.7 mm; a kicked or airborne ball measured 2.2. **The launcher
 is reliable when the ball arrives rolling, and the lever is the approach track, not the coil.**
 
+**12. The kicker session with the observer fixed (2026-11-29, ~390 shots, fixed timing; the
+observer now carries the ball at the fixed deceleration).** vbench logs `lag_30v`, `fine_30v`,
+`peak_50v`, `lag_50v`, `peak_55v`, `repeat_40v` (+ `_rolls`), COILOBS lines in the console log.
+- **Position: the model is right to < 0.5 mm.** 30 V, 53 shots by observed position: peak at
+  x = -8.5 mm (model -8.7), kick turns to braking at -0.5 (model -0.7), shift -0.1 (-0.6..+0.3).
+  All 170 shots at 30/50/55 V: shift +0.3 mm. Best nominal offset +14 mm, as the model says.
+- **There is a magnetisation lag; no-lag is excluded.** 50 V, measured/model at 250 / 500 /
+  1500 us: no lag 0.67 / 0.62 / 0.86 (and x0.72 cannot fix a ratio); lag 200 us 0.97 / 0.80 /
+  0.95; lag 350 us 1.28 / 1.00 / 1.07. Lag and a force scale trade off: 250 us with x1.04 or
+  350 us with x1.14 fit alike; 250 us is flattest over the eight voltage-pulse groups.
+- **Height is good to ~+-10%, not better.** "Coil dv" subtracts an unfired roll's loss, and an
+  unfired ball loses half its speed from the sense coils to station B (1.00 -> 0.52 m/s). If a
+  fast ball loses the same ENERGY instead of the same speed, the kicks are 12-27% lower. Time
+  of flight from the gate to B's first beam (1.6 / 3.1 / 3.4 m/s at 30 / 50 / 55 V) supports
+  "same speed" (0.3-0.45 m/s lost at every speed). Station B's first gap reads ~20% high at
+  every speed, rolls included: the exit piece's geometry, not the ball. 40 V, 100 shots, not
+  used in any fit: measured/model 1.00 (lag 250) / 1.09 (lag 350).
+- Peak-cell exit speeds at B, ball in at ~1.17 m/s: 3.0 m/s at 50 V, 3.7 m/s at 55 V.
+
+**13. Repeatability on the kicker rig is poor, and it is the ball, not the electronics or the
+timing.** 100 shots at 40 V, +14 mm: exit speed spread 17% by time of flight (30% at B's
+average), 15 of 100 within +-5% of the median, 12 leaving slower than they entered. The bank
+started at 39.52 V (sd 0.02) and dropped 26.09 V (sd 0.06) every shot; the gate was within
+14 us of plan. Observed gate position: -1.0 mm, sd 1.7 -- which the model turns into 0.12 m/s
+of spread, against 0.60 measured, and position explains 6% of it. (So finding 11's "the lever
+is the timing" is only half of it.) With a gentle kick (13 ms, ball at ~0.4 m/s, mostly
+rolling) position explains 69-76% of the spread: 2.12 m/s fired at x -16..-12 (6%, n 5), 1.65
+at -12..-8, 0.59 at -8..-4. **A skidding ball carries a random loss no timing can remove; a
+rolling ball's exit speed follows where it was when the gate opened.**
+
+**14. Timing from station A fails for a slow ball.** At 0.4 m/s the wait from A is 150-290 ms
+and 110 ms from the last sense coil; 1 m/s2 of unknown deceleration over 110 ms is 6 mm. The
+fixed -0.7 fired 5-8 mm late (every ball thrown back) and the slow-ball curve reads ~6 mm early
+of the model -- the same error inside the observer's own carry. Rolling balls seem hardly to
+decelerate after A on this rig (and on the Mk2: 0.0, -0.24..+0.30). Firing from the second
+sense coil (26.6 mm before the face) is the fix worth building; the kicker rig cannot supply a
+rolling ball at speed, so the rolling-ball repeatability test belongs on the Mk2.
+
 **Consequence.** More fitting of old data will not close the model. The next shots have to be
 taken with the position and the current measured on every shot (the coil observer from
 2026-11-17 gives position; the shunt channel has to be repaired for current).
