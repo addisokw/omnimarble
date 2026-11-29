@@ -32,12 +32,15 @@ sys.path.insert(0, os.path.join(VBENCH, "pcbcoil"))
 import pcbcoil as P  # noqa: E402
 
 MU0 = 4e-7 * math.pi
-CAN_F = 1909e-6               # per can, F (firmware/config.py)
+CAN_F = 1674e-6               # per can in the pulse, F: the 5-can series-RLC fit is 8370 uF
+                              # (1909 uF each at 100 Hz, firmware/config.py)
 CAN_ESR = 0.048 * 1.3         # per can at the pulse's frequency (pcbcoil.R_EXT's rule)
 R_FIXED = 0.0165              # FETs, shunt, bus, leads (ohm): with the ESR above it makes the
                               # 5-can loop's measured 141.3 mohm around the coil's 112.3
-R_MEASURED = 1.20             # a board's measured resistance over ideal copper's (LCR 1.458 ohm
-                              # against 1.218: plating, vias, the spiral's real length)
+R_MEASURED = 1.295            # the coil's resistance in the pulse over ideal DC copper's: the
+                              # series-RLC fit to the blanks gives the stack 112.3 mohm against
+                              # 86.7 (the LCR meter at 1 kHz: 110.1; plating, vias, the spiral's
+                              # real length, and the current crowding of a pulse)
 BALL_M = 0.0085               # measured (track/rig.py); pcbcoil.BALL_M is 7850 x volume = 8.4 g
 
 

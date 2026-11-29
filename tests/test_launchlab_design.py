@@ -9,18 +9,28 @@ pytestmark = pytest.mark.skipif(not os.path.isdir(os.path.join(D.VBENCH, "pcbcoi
                                 reason="omnimarble-vbench not checked out beside this repo")
 
 
-def test_as_built_stack_matches_the_lcr_meter():
+def test_as_built_stack_matches_the_measured_coil():
     L, R, _, _, at = D.electrical(D.Stage())
     assert abs(L * 1e6 - 28.6) < 1.5            # LCR on the stack: 28.6 uH (loop fit 27.5)
-    assert abs(R * 1e3 - 110.1) < 8.0           # 110.1 mohm
+    assert abs(R * 1e3 - 112.3) < 1.0           # the pulse fit's coil resistance (LCR at 1 kHz: 110.1)
     assert abs(at - 0.9 / 14) < 1e-12
-    L1, R1, _, _, _ = D.electrical(D.Stage(boards=1, parallel=1))
-    assert abs(L1 * 1e6 - 56.2) < 3.0 and abs(R1 - 1.458) < 0.02    # one board
+    L1, _, _, _, _ = D.electrical(D.Stage(boards=1, parallel=1))
+    assert abs(L1 * 1e6 - 56.2) < 3.0           # one board
+
+
+def test_agrees_with_rerun_6L_on_the_as_built_coil():
+    """Same force map, same fitted loop: the two must give the same kick (the chain's base case)."""
+    from launchlab import models
+    m = models.VbenchPCB6L(force_scale=1.0)
+    for V, on, v in ((30, 1500, 0.25), (30, 500, 0.85), (50, 1500, 0.92), (40, 2000, 0.5)):
+        a = m.peak(V, on, v)[1]
+        b = D.stage_kick(D.Stage(bank_v=V, on_us=on), v)["dv"]
+        assert abs(b / a - 1) < 0.03, (V, on, v, a, b)
 
 
 def test_peak_current_per_volt():
     k = D.stage_kick(D.Stage(bank_v=30.0), 0.25)
-    assert 5.4 < k["i_pk"] / 30.0 < 6.1         # bench blanks: 5.6-5.7 A/V
+    assert 5.5 < k["i_pk"] / 30.0 < 5.8         # bench blanks: 5.6-5.7 A/V
     assert 0 < k["heat"] < k["e_bank"]
 
 

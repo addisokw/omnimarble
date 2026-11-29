@@ -42,6 +42,7 @@ MANIFEST = [
     (r"^sustain_kicks", dict(rig="urig", coil="by_date")),           # bank_v, cans per row
     (r"^(zcross|zcam)_(fixed_)?(?P<on>500|1000)", dict(KICKER)),
     (r"^(peak|speedmap)_(fixed_)?(?P<on>1500)", dict(KICKER)),
+    (r"^knee_(?P<volts>\d+(?:\.\d+)?)v", dict(rig="flat", coil="pcb6l", cans=5)),  # host/kneesweep.py
     (r"^(map30_b\d|firepos_|kicker_|closed_|open_)", dict(KICKER)),  # on_us per row
     (r"^(rolls_|diag_rolls_)", dict(KICKER, kind="roll", on_us=0)),
 ]
@@ -63,6 +64,8 @@ def conditions(name):
             c = dict(cond)
             if "on" in m.groupdict() and m.group("on"):
                 c["on_us"] = int(m.group("on"))
+            if "volts" in m.groupdict() and m.group("volts"):
+                c["bank_v"] = float(m.group("volts"))
             return c
     return None
 
