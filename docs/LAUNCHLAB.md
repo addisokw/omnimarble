@@ -196,6 +196,20 @@ decelerate after A on this rig (and on the Mk2: 0.0, -0.24..+0.30). Firing from 
 sense coil (26.6 mm before the face) is the fix worth building; the kicker rig cannot supply a
 rolling ball at speed, so the rolling-ball repeatability test belongs on the Mk2.
 
+**15. Firing from the second sense coil (`coiltrig`, vbench firmware, 2026-11-29).** Station A
+arms the shot and stays the deadline and fallback; the gate time comes from CH1's centre, the
+speed between the two coils, and a 40.6 mm carry at `COILTRIG_DECEL_MPS2`. On the kicker rig at
+40 V, +14 mm:
+- Fast ball (20 ms kick, ~1.0 m/s), alternating shots, 16 each: station A timing 2.30 m/s
+  (time of flight), spread 14%, 8 of 16 within +-10%; coil trigger 2.57 m/s, 11%, 13 of 16.
+- Slow ball (13 ms kick, 0.43 m/s): station A timing threw back 9 of 10; coil trigger 30 of
+  30 through, 1.93 m/s at station B, spread 21%, 8 of 30 within +-10%.
+- The carry's deceleration decides a slow ball's shot (107 ms from CH1 to the gate): -0.7 m/s2
+  fired late (0.7 m/s out), 0 gave ~2.0, +0.7 fired early (1.6). Default now 0.
+- **~20% spread remains with the ball arriving at 0.427 m/s +- 3%,** tracking nothing the board
+  measures: the random part is after the last sense coil (the last 40 mm, or the bore), on this
+  rig. Plain forward shots only so far; circuit mode (the Mk2) is next.
+
 **Consequence.** More fitting of old data will not close the model. The next shots have to be
 taken with the position and the current measured on every shot (the coil observer from
 2026-11-17 gives position; the shunt channel has to be repaired for current).
