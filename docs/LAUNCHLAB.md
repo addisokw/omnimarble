@@ -41,6 +41,19 @@ shift +11 mm, rms 0.12 m/s: the measured curve is narrower than the model's and 
 by +12 mm where the model is still at zero. A slow ball moves a long way during the pulse, so
 this file tests the force's shape in position, which the fast shots cannot.
 
+**5. A candidate for the missing physics: the ball's magnetisation lags the field by
+~300-400 us.** Letting the ball's moment follow the field with a first-order lag (the force law
+otherwise as written, scale 1.0) changes the model's peak by 0.66 / 0.79 / 0.84 / 0.86 at
+500 / 1000 / 1500 / 2000 us for a 300 us lag, and 0.57 / 0.71 / 0.77 / 0.80 for 400 us, against
+the fitted 0.51 / 0.72 / 0.85 / 0.92 (rms 0.08-0.09 with no free scale). The eddy-current
+diffusion time of a 12.7 mm steel ball is mu sigma a^2 / pi^2: ~290 us at a relative
+permeability of 12, as a saturating ball would have. Lag and force scale trade off (500 us with
+scale 1.16 fits about as well), so this is a hypothesis with a test, not a result: **a 250 us
+pulse should deliver ~0.45-0.55 of the no-lag model's kick, and the L(x) measurement at 1 kHz
+against 10 kHz should show the ball's response falling with frequency.** The twin's
+`mag_tau_us` already implements it; its lag scan found it scales height and does not move the
+peak, which is what is needed here.
+
 **Consequence.** More fitting of old data will not close the model. The next shots have to be
 taken with the position and the current measured on every shot (the coil observer from
 2026-11-17 gives position; the shunt channel has to be repaired for current).
