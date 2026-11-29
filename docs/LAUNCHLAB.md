@@ -100,6 +100,64 @@ same field. The bench measured 1.11-1.21 there. So the data favour "no slip loss
 "5/7" at long pulses -- or a force ~1.4x stronger with the loss. Measurement 3 (does the ball
 slide?) decides which, and until then `keep` stays a parameter.
 
+**9. The knee sweep (2026-11-29, kicker rig, 185 shots at 30-55 V, 1500 us): no knee.**
+The pre-registered comparison (`python -m launchlab.knee score`: each voltage's best
+nominal-offset cell against the model's peak) came out UNCLEAR, high/low = 0.80 -- with cell
+scatters of 0.3-1.25 m/s. The cells were smeared: at one nominal offset the gate opened over
+~15 mm of ball position. By where each shot really fired (the coil observer;
+`python -m launchlab.knee_observed`, written after seeing the data), one scale per voltage and
+one position shift:
+
+| bank V | measured / model (reading A) | peak kick: model -> bench |
+|---|---|---|
+| 30 | 0.93 (0.79-1.05) | 0.84 -> 0.78 m/s |
+| 36 | 1.01 (0.79-1.14) | 1.22 -> 1.23 |
+| 40 | 0.93 (0.83-1.02) | 1.51 -> 1.40 |
+| 45 | 1.15 (1.03-1.21) | 1.91 -> 2.20 |
+| 50 | 0.87 (0.64-1.21) | 2.35 -> 2.05 |
+| 55 | 0.93 (0.81-1.03) | 2.83 -> 2.64 |
+
+high/low = 0.95 (0.81-1.16): NO KNEE by the frozen rule. The single coil's kick grows x3.4
+from 30 to 55 V, as the model says, and the model's HEIGHT is right to ~7-15% with no fitted
+force scale (reading A: the physics as written and a 350 us magnetisation lag). The earlier "knee"
+was a fire position that was right at 30 V and wrong at 50.
+
+**10. The "position error" is the observer's assumption, and the model's position is right
+to ~1-3 mm.** The observer carries the ball from the sense coils to the gate (~38 ms) at station
+A's own fitted deceleration: -4.5 m/s2 for these kicked, skidding balls. Under that, the bench's
+curve sits 6.4 mm further out than the model's and the 42 braked shots fired at x = -17..+2 mm
+-- before the coil's centre, which a symmetric coil cannot do. Carried at -0.7 m/s2 instead
+(gravity plus rolling drag; `--decel -0.7`), the shift is 0.8 mm (0.6-1.1), the best fire
+offset is +13.3 mm against the model's +13.4, and the braked shots fired at x = -1..+25 mm:
+past the centre, where braking has to be. Height under that reading: r = 0.97 / 1.18 / 1.08 /
+1.18 / 1.19 / 1.11 at 30-55 V (bench peak 3.1 m/s at 55 V), high/low 1.07 (0.97-1.23): still
+no knee. The truth lies between (the skid ends somewhere); -2 m/s2 gives 2.7 mm.
+
+Two things follow, and both correct earlier conclusions:
+- **A kicked ball's deceleration inside station A does not carry on past it.** Timing the fire
+  on it (`decelmode measured`) waits for a ball that has stopped slowing, and fires LATE:
+  the knee sweep ran that way (my choice) and 42 of 185 shots were braked. The 2026-11-17
+  result "measured deceleration halves the early bias" was judged by the observer with the same
+  assumption built in; re-read at -0.7, the Mk2's fixed timing was -1.2 mm (sd 0.5) at 30 V
+  and measured timing +0.4 (sd 1.2), and at 40 V -0.2 (sd 2.2) against +2.8 (sd 2.2). Not an
+  improvement. `decelmode` stays on `fixed`.
+- **The post-A deceleration, measured from sensors already there** (no room for a third coil:
+  CH1 sits right before the launch coil). Station A's last IR gap and the sense-coil pair give
+  two speeds ~13 mm apart; their ratio is (1/spacing)(1 + a x 12.75 mm / v^2), so a line
+  against 1/v^2 over the sweep's 0.59-1.23 m/s gives the coil spacing and a together:
+  spacing 21.34 mm (21.19-21.63; calibrated 21.3) and **a = -1.1 m/s2 (-1.65..0.0)** for the
+  kicked balls, where station A's own fit says -4.56. The Mk2's rolling laps: 0.0 (-0.24..+0.30).
+  The skid is over by the end of station A. At -1.1 the position shift is ~1.5 mm. Limits: one
+  constant a for all speeds, and nothing is measured between CH1 and the gate itself.
+
+**11. What reliability asks of the timing** (model, reading A; the curve's shape is the same
+from 30 to 55 V and 0.5 to 2 m/s): the kick is within 10% of its peak over a 4.2 mm window of
+gate position and turns to braking 8 mm past the peak. With the gate position scattered by
+0.7 / 1.5 / 2.5 mm (sd), exit speed spreads by 1.4% / 6% / 15% and the worst 1% of launches
+get 95% / 75% / 43% of the peak. So the spec's +-5% needs ~1 mm or better. The Mk2 at 30 V
+(a rolling ball) measured 0.5-0.7 mm; a kicked or airborne ball measured 2.2. **The launcher
+is reliable when the ball arrives rolling, and the lever is the approach track, not the coil.**
+
 **Consequence.** More fitting of old data will not close the model. The next shots have to be
 taken with the position and the current measured on every shot (the coil observer from
 2026-11-17 gives position; the shunt channel has to be repaired for current).
