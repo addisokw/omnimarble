@@ -225,8 +225,20 @@ speed between the two coils, and a 40.6 mm carry at `COILTRIG_DECEL_MPS2`. On th
   The lap does not settle (entry 0.3-1.4 m/s), a ball arriving above ~1.1 m/s is skidding
   again (-4 to -5 m/s2 through A), and station B misses about one lap in five. The three
   first kicks from a hand-set rolling ball gave B 1.01 / 1.32 / 1.16 m/s: roughly +-7% at the
-  exit, n = 3. **The tight spread is not yet shown at 40 V;** single kicks from a hand-set
-  ball would show it.
+  exit, n = 3.
+- **Ten single kicks at 40 V, each from a hand-set ball (`circuit 2000 1`, +14 mm, coil
+  trigger): ~5% at the exit, an upper bound.** In: 0.349 m/s (sd 3.7%), rolling (-0.59 to
+  -0.68 m/s2 through A), fired 0.13 mm before the aim point (sd 0.03), bank 38.95 V (sd 0.02).
+  At B: 1.13 m/s, sd 11% (0.89-1.31), tracking neither entry speed (r +0.11) nor the bank.
+  Through the climb that is ~1.6 m/s at the exit, sd 5.1% (4.4-5.8% with the climb's cost
+  varied 25-30% either way). It includes B's own error (3-4 of its 5 channels on every lap)
+  and whatever the crest takes from a 1.6 m/s ball, so the kick's own spread is this or less.
+  **Against the spec (+-5% on 99.5% of launches needs sd under ~1.8%): 30 V is there by the
+  inferred figure, 40 V is not shown.** Kicker rig, skidding ball: 17-20%; so most of that was
+  the skid. Separating the coil from the crest and from B at 40 V needs a speed reading at the
+  coil's exit, before the hill: a second sense-coil pair on the exit side, which the Top
+  Thrill 2 backward launch needs anyway. (The record is in vbench logs/console.log, 2026-12-05;
+  there is no CSV.)
 - The trigger's fit needs 5.5-8 ms at 0.7-1.1 m/s; above ~1.1 m/s there is no time and the
   shot goes on A's plan (on time). Above ~1.3 m/s A's own computation (~30 ms) runs out too.
 - The firmware observer misread 3 of 20 slow laps (its peak finder; fixed) -- the trigger was
