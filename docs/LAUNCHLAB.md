@@ -278,6 +278,31 @@ tau 0.19-0.21 s measured on the Mk2 laps, 2026-12-05), inside every gap but only
 One supply voltage serves all three: launch 3 sets it, launches 1 and 2 take shorter pulses.
 What the table does not show is finding 17: three launches in a row, each needing its window.
 
+**19. The lag is not pinned, and a first-order lag is not the whole story** (`python -m
+launchlab.lagfit`, 255 kicker-session shots placed by the sense coils). The lag and the force
+scale trade off on a 1500 us pulse, so the scale was fitted on the 1500 us shots alone and the
+shorter pulses predicted from it:
+
+| lag | scale (1500 us) | measured / predicted: 250 us | 500 us | 1000 us |
+|---|---|---|---|---|
+| 200 us | 1.02 | 0.89 | 0.77 | 0.82 |
+| 300 us | 1.10 | 1.00 (0.80-1.16) | 0.84 (0.72-0.93) | 0.84 (0.75-0.94) |
+| 400 us | 1.20 | 1.09 | 0.89 | 0.86 |
+| 600 us | 1.40 | 1.23 | 0.98 | 0.90 |
+
+No lag makes every pulse length right: 250 us wants ~300 us (185-415), 500 us wants ~600, and
+1000 us is 10-18 % low at all of them. A switching dead time does not rescue it (75 us of it
+puts 250 us 40-90 % high). So:
+- **At 1500 us -- the operating point -- the model with lag 300 us and force x 1.10 is the
+  calibration** (position shift +1.0 mm), good to the +-10 % of finding 12.
+- **Between 500 and 1000 us the model reads ~15 % high.** Anything that sets the kick by
+  pulse length (circuitspeed, Top Thrill 2's launches 1 and 2 from one supply voltage) needs
+  the bench's own pulse-length map at that voltage, not this model.
+- What a better model needs is the current: with the shunt dead, the pulse's real shape has
+  never been seen on these shots, and a rise slower than the series-RLC's would look like this.
+  (`reliability.py` and `tt2.py` use lag 300 us at x 1.00: their voltages are ~5 % of kick
+  conservative at 1500 us.)
+
 **Consequence.** More fitting of old data will not close the model. The next shots have to be
 taken with the position and the current measured on every shot (the coil observer from
 2026-11-17 gives position; the shunt channel has to be repaired for current).
