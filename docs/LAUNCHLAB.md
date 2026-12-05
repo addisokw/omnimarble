@@ -210,6 +210,28 @@ speed between the two coils, and a 40.6 mm carry at `COILTRIG_DECEL_MPS2`. On th
   measures: the random part is after the last sense coil (the last 40 mm, or the bore), on this
   rig. Plain forward shots only so far; circuit mode (the Mk2) is next.
 
+**16. The Mk2 circuit with the coil trigger (2026-12-05; new P3/P4 fitted).**
+- **The +8 mm offset only ever worked because station A's timing runs late.** For a 0.4 m/s
+  rolling ball A fires 6-12 mm after its aim point. The coil trigger hits the aim point
+  (0.1-0.4 mm by the observer), so at +8 it fired on the weak early flank (3 laps from 7
+  kicks) and at +14 -- the kicker session's peak -- it made **20 laps from 20 kicks at 30 V,
+  twice.** A's timing at +14 lands at or past the coil's centre and brakes the ball.
+- **Spread with a rolling ball (30 V, entry 0.36-0.41 m/s): ~1-2% at the coil's exit,**
+  inferred: station B is past the lift hill and reads 10-22% spread there; with the climb
+  taking the same energy every lap and an exit of ~1.2 m/s that is 1.1% and 2.1% (0.9% and
+  1.4% once entry speed is taken out). Not a direct measurement. Against 17-20% on the kicker
+  rig: the skid, not the bore.
+- **40 V: the ball holds the track through the new P3/P4** (about 45 laps, up to 1.9 m/s at B).
+  The lap does not settle (entry 0.3-1.4 m/s), a ball arriving above ~1.1 m/s is skidding
+  again (-4 to -5 m/s2 through A), and station B misses about one lap in five. The three
+  first kicks from a hand-set rolling ball gave B 1.01 / 1.32 / 1.16 m/s: roughly +-7% at the
+  exit, n = 3. **The tight spread is not yet shown at 40 V;** single kicks from a hand-set
+  ball would show it.
+- The trigger's fit needs 5.5-8 ms at 0.7-1.1 m/s; above ~1.1 m/s there is no time and the
+  shot goes on A's plan (on time). Above ~1.3 m/s A's own computation (~30 ms) runs out too.
+- The firmware observer misread 3 of 20 slow laps (its peak finder; fixed) -- the trigger was
+  right on every pass against a full-precision fit of the raw samples.
+
 **Consequence.** More fitting of old data will not close the model. The next shots have to be
 taken with the position and the current measured on every shot (the coil observer from
 2026-11-17 gives position; the shunt channel has to be repaired for current).
