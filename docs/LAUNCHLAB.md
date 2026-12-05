@@ -244,6 +244,40 @@ speed between the two coils, and a 40.6 mm carry at `COILTRIG_DECEL_MPS2`. On th
 - The firmware observer misread 3 of 20 slow laps (its peak finder; fixed) -- the trigger was
   right on every pass against a full-precision fit of the raw samples.
 
+**17. The spec in bench terms** (`python -m launchlab.reliability`; the calibrated model, lag
+300 us; 20000 launches a row; tolerance about the median launch). Two scatters decide it: where
+the ball is when the gate opens (the trigger), and what the same pulse at the same place gives
+(the ball). The bank is not one of them (0.05 %).
+- **99.5 % within +-5 % needs the fire position to ~0.5 mm (1 sigma) AND the kick to ~1.9 %.**
+  At 1 mm of position scatter it fails whatever the kick does: the peak is only 4 mm wide at
+  90 %, and the worst 0.5 % of launches fall to 87 % of the speed. Aim AT the peak (+14.5 mm at
+  40 V); 1.5 mm early is worse for spread, not safer.
+- Position alone, 40 V, at the peak: 0.2 mm -> 0.2 % spread; 0.5 -> 0.7 %; 1.0 -> 2.4 %;
+  2.0 -> 8.3 %; 3.0 -> 16 %.
+- The bench's cases through the same model: kicker rig, station A timing, skidding (2.1 mm,
+  17 %): 31 % within 5 % (measured 15 of 100 -- a slow tail the model has no cause for). Mk2
+  30 V, sense-coil trigger, rolling (0.5 mm, 1.5 %): 97.5 %. Mk2 40 V hand-set (0.5 mm, 5 %):
+  76 %. The bore-board trigger if it does what the desk test says (0.3 mm) with a rolling
+  ball's kick (1.5-2 %): 99.4-99.9 % at 40-55 V.
+- An uncompensated entry speed passes straight to the exit (the kick hardly depends on it):
+  0.05 m/s is 2.6 % of exit at 40 V, 3.7 % at 30 V. The pulse has to be chosen from the
+  measured entry speed, or the approach made repeatable to ~0.02 m/s.
+
+**18. What Top Thrill 2's launches ask of the bank** (`python -m launchlab.tt2`; game speeds at
+1:350 scaled as sqrt(length); 1500 us; peak kick):
+
+| scale | launch 1 | launch 2 | launch 3 under the hat | launch 3 over the top | 2 -> 3 gap |
+|---|---|---|---|---|---|
+| 1:350 | 37 V | 31 V | 48 V | 54 V | 0.80 s |
+| 1:530 | 33 V | 28 V | 43 V | 49 V | 0.65 s |
+| 1:700 | 31 V | 26 V | 40 V | 45 V | 0.57 s |
+
+All inside 55 V on the model -- over the top at 1:350 with 1 V to spare, which the +-10 % on
+the model's height does not cover. The bank is back to 96 % in ~0.55 s after a pulse (22 ohm,
+tau 0.19-0.21 s measured on the Mk2 laps, 2026-12-05), inside every gap but only just at 1:700.
+One supply voltage serves all three: launch 3 sets it, launches 1 and 2 take shorter pulses.
+What the table does not show is finding 17: three launches in a row, each needing its window.
+
 **Consequence.** More fitting of old data will not close the model. The next shots have to be
 taken with the position and the current measured on every shot (the coil observer from
 2026-11-17 gives position; the shunt channel has to be repaired for current).
