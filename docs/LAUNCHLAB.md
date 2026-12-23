@@ -15,6 +15,9 @@ build the one the model picks, and have the model say beforehand what the bench 
 | Shot-by-shot fit with error bars | `launchlab/calibrate.py` | runs; see below for why its answer is weak |
 | Design evaluator (stages, banks, lag) | `launchlab/design.py`, `study_stages.py` | pinned to the coil's L, R, peak current and `rerun_6L`; no knee above 40 V |
 | Knee: frozen prediction and scorer | `launchlab/knee.py`, `docs/PREDICTION_KNEE.md` | prediction frozen; bench run pending (vbench `host/kneesweep.py`) |
+| The kick at the coil's exit, and the Pico's tables | `launchlab/hold_table.py` -> vbench `firmware/borehold.py` | force scale 1.43; scored on 25 shots it was not fitted to (finding 21) |
+| Exit speed from the transit time | `launchlab/exit_speed.py` | the model run per kick; one fitted geometric constant (finding 22) |
+| The coil as measured, and staged launchers from it | `launchlab/asbuilt.py` | the Mk2's scatter, weak kicks, sag and sensing errors, Monte Carlo (findings 23-24) |
 
 ## Findings so far
 
@@ -303,6 +306,78 @@ puts 250 us 40-90 % high). So:
   (`reliability.py` and `tt2.py` use lag 300 us at x 1.00: their voltages are ~5 % of kick
   conservative at 1500 us.)
 
+**20. The unknown factor is the skid: the coil pushes 1.43x harder than `design` assumed, and the
+ball gives 2/7 back spinning up** (vbench `logs/bore_kicks_2026-12-21_23.csv`, 826 kicks on the
+Mk2 with a bore board each side of the coil; `python -m launchlab.hold_table --check`). The exit
+board reads the ball as it leaves the coil, still skidding. Against 234 kicks at 18-48 V,
+400-2000 us and fire offsets +12 and +14, measured / `design.stage_kick` (lag 300 us) is 1.43 at
+EVERY condition at force scale 1.0, and within a few per cent of 1 at 1.43. 1.43 is 7/5: the
+kicker session's calibration (finding 12) was to speeds downstream, where the ball rolls and has
+kept 5/7. This is measurement 3's question answered without a camera, and finding 1's "bench is
+0.55-0.75 of the model" is 5/7 times 1.17/1.35. `rerun_6L` at scale 1.0 is 15 % low and, having
+no lag, wrong in shape at short pulses (measured / model 0.87 at 400 us, 1.14 at 1200).
+
+**21. The model predicts shots it was not fitted to** (2026-12-23, 25 single shots, hand-rolled
+in at 0.24-0.31 m/s, +12 mm; predictions written down first). Measured / model, typical:
+
+| Bank | 400 us | 600 | 800 | 1000 | 1200 | 1600 | 2000 |
+|---|---|---|---|---|---|---|---|
+| 27.9 V (3 shots each) | 0.86 | 0.97 | 1.03 | 0.97 | 1.01 | | |
+| 47.7 V (2 shots each) | 1.04 | | 0.95 | | 0.99 | 0.97 | 1.00 |
+
+Within 6 % everywhere but 400 us at 28 V (14 % low on three shots, one of them a weak kick). At
+38 V the kick is 0.51 m/s at 400 us, 1.68 at 1200 and flat at ~1.9 from there to 2000 us while
+the bank is drained from 15.7 to 7.5 V: the model has the same shape, 5-9 % high above 1200 us.
+Voltage, slow entry, 2000 us: 0.40 / 1.08 / 1.9 / 3.25 m/s at 18.3 / 28.5 / 38.5 / 48.4 V: no
+knee to 48 V at the coil's exit. (The knee in finding 14 was read downstream.)
+
+**22. Neither exit-speed measure is clean; the transit time is the better one**
+(`python -m launchlab.exit_speed`). The exit board's speed is its pulse's width at half height;
+kick to kick that width is off by ~4.5 % for reasons that are not the launcher (the pulse changes
+shape; with station B as referee a fifth of its residual variance is real). The time from the
+gate to the middle of the exit pulse does not depend on the width: the model is run per kick
+over force scales and the measured time picks one. One fitted number (the pulse's middle comes
+0.46 mm before the board's plane) gives transit / width = 1.00 over 260 kicks and 0.96-1.01 in
+each of 16 conditions. A closed form reproduces the model run to 0.05 % and is on the Pico
+(`borehold.py` TC). At +12 mm / 28 V / full pulse, entry speed allowed for: width 5.3 %, transit
+2.5 %, station-B-confirmed real part 1.5-2.2 %. It under-reads a loss that comes late in the bore.
+
+**23. The Mk2's coil as built** (`python -m launchlab.asbuilt`; vbench HANDOFF.md). With the stack
+clamped hard (28.4 uH / 112 mohm), the coil in its cradle and the gate at +12 mm (within 0.1 mm):
+
+- the kick's own scatter is 3.4 % of the kick (0.036 m/s on 1.07);
+- now and then a kick loses part of itself (median 28 %, up to 75 %) late in the bore, in the
+  stack's exit half. How often is not one number: none in 100, then 6 in 100, same settings, ten
+  minutes apart; 7 in 290 at +12, 8 in 89 at +14. Not explained; nothing before the kick marks it;
+- the windings warm ~20 K over 200 kicks at one every 4 s and the kick sags 4.5 %, most of it in
+  the first hundred;
+- a weak kick at 28 V leaves at 1.0-1.2 m/s and the Mk2's lift wants 1.2: about 1 launch in 60
+  stalls, as the bench shows.
+
+One coil, the speed hold picking the on-time from the ball's entry speed: 84 % within +-5 % as
+built, 95 % with the entry speed known to 1 % and no weak kicks at all. **The kick's own 3.4 %
+caps a single coil at about 95 %: removing the weak kicks would not have met the spec.**
+
+**24. Staging meets the spec's direction, and sensing is what it needs**
+(`python -m launchlab.asbuilt --scan`; weak kicks 1 in 41 at every coil):
+
+| To | Coils | Banks, V | Within +-5 % | 1 in 200 is slower by |
+|---|---|---|---|---|
+| 2.5 m/s | 1 | 44 | 86 % | 31 % |
+| | 2 | 28, 32 | 97 % | 16 % |
+| | 3 | 28, 24, 20 | 98.7 % | 7 % |
+| | 4 | 28, 20, 20, 20 | 99.0 % | 6 % |
+| 3.2 m/s | 1 | 50 | 86 % | 33 % |
+| | 4 | 28, 24, 24, 20 | 99.3 % | 5.5 % |
+
+A small held kick after the main one has small errors of its own and makes up a weak kick before
+it. It needs its entry speed to ~1 %: one bore board gives 8 % (measured: single boards against
+board-to-board timing, +-8 %), and with 8 % a second coil is worse than none (63 %). Two boards a
+coil apart give 0.6-1.3 % at 2.1-2.5 m/s and 0.2 % at 0.34 (ten unfired rolls on the Mk2, the
+ball timed between the entry and exit boards at four levels of each pulse's rising side). The
+scan's choice of voltages is crude (the lowest that puts the kick mid-range); headroom to make up
+a weak kick wants more, and that is the optimiser's job.
+
 **Consequence.** More fitting of old data will not close the model. The next shots have to be
 taken with the position and the current measured on every shot (the coil observer from
 2026-11-17 gives position; the shunt channel has to be repaired for current).
@@ -314,7 +389,7 @@ taken with the position and the current measured on every shot (the coil observe
 | 0 | The knee: 30 / 36 / 40 / 45 / 50 / 55 V at 1500 us, slow ball (0.3-0.5 m/s), fire offset swept at each voltage, coil observer on, 10 shots a cell | whether the single coil really flattens above 40 V once each voltage has its own best fire position; this decides single coil against multi-stage | the Mk2 circuit or the U-rig; frozen prediction: `docs/PREDICTION_KNEE.md` (reading A at 0.5 m/s: 0.87 / 1.25 / 1.55 / 1.96 / 2.41 / 2.90 m/s) |
 | 1 | Coil current I(t) on every shot | whether the circuit model (27.5 uH, 141 mohm, 8370 uF, freewheel through 112 mohm) is right through the tail | repair the J6 shunt channel (dead since 2026-10-16); `host/scope.py` captures; blanks at 20/30/40/50 V x 500/1000/1500/2000 us |
 | 2 | Force with no field model: L(x) | the force's shape in position and its size below saturation: F = 1/2 I^2 dL/dx | LCR meter on the stack (1 kHz and 10 kHz), ball on a non-metallic stick stepped 1 mm from -40 to +40 mm; repeat with the LDC sense coils logging |
-| 3 | Does the ball slide after the kick? | splits "force scale" from "share kept" (5/7): the bench's dv alone cannot | a ball with a painted dot, phone at 240 fps looking down the exit; spin rate against speed over the first 60 mm; and exit speed from the coil observer inside 30 mm against station B's |
+| 3 | (ANSWERED 2026-12-23, finding 20: it does; the exit board reads 7/5 of the rolling speed) Does the ball slide after the kick? | splits "force scale" from "share kept" (5/7): the bench's dv alone cannot | a ball with a painted dot, phone at 240 fps looking down the exit; spin rate against speed over the first 60 mm; and exit speed from the coil observer inside 30 mm against station B's |
 | 4 | Field on the axis | the field map itself, never checked except through the kick | Hall probe (or the phone magnetometer at a calibrated distance) on the bore axis at 1-5 A DC, every 2 mm |
 
 Then a calibration campaign replaces the old sweeps: 30 V, 500/1000/1500/2000 us, fire offsets
@@ -327,5 +402,9 @@ where the ball stays on the floor), 10 shots a cell.
   whether one time constant explains k(on-time) and the narrow return-leg curve.
 - Port the coil force into `experiments/ovphysx` and replay a logged Mk2 lap; it has to
   reproduce the crest airtime (lets go above ~0.94 m/s) and the landing skid (-3 m/s^2).
-- The architecture comparison (single coil / multi-stage / iron return / two-switch driver)
-  waits for a force model that passes measurement 2.
+- The architecture comparison (single coil / multi-stage / iron return / two-switch driver):
+  a first staged scan is in `asbuilt.py --scan` (finding 24). An optimiser over stage count,
+  voltages, kick sizes and headroom, scored with the measured imperfections, is the next piece;
+  measurement 2 would still say whether 1.43 is physics or a fit.
+- On the Mk2 before a second coil exists: the two-board speed (entry board to exit board) in the
+  firmware, read at full rate, as the input a trimming coil would need.

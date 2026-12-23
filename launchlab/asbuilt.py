@@ -39,7 +39,7 @@ WEAK_LOSS = (0.18, 0.19, 0.19, 0.19, 0.20, 0.20, 0.20, 0.21, 0.22, 0.25, 0.26, 0
 WEAK = dict(good=0.0, overall=7 / 290.0, bad=0.06)      # per kick: the good run, all 290, the bad run
 SAG, SAG_KICKS = 0.045, 40.0
 ENTRY_ERR = 0.08               # of the entry speed, one bore board
-ENTRY_ERR_TWO_BOARDS = 0.01
+ENTRY_ERR_TWO_BOARDS = 0.01    # measured 0.6-1.3 % at 2.1-2.5 m/s, 0.2 % at 0.34: 10 unfired rolls, 2026-12-23
 STALL = 1.20                   # m/s at the coil's exit, the Mk2's lift
 ON = np.arange(400, 2001, 100)
 V_REF = 0.5
@@ -47,12 +47,13 @@ V_REF = 0.5
 _curves = {}
 
 
-def curve(volts, offset):
-    """(kick at V_REF over ON, d kick / d entry speed over ON) for this bank voltage and fire offset."""
-    key = (round(float(volts), 1), float(offset))
+def curve(volts, offset, v_ref=V_REF):
+    """(kick at v_ref over ON, d kick / d entry speed over ON) for this bank voltage and fire offset."""
+    key = (round(float(volts), 1), float(offset), round(float(v_ref), 2))
     if key not in _curves:
-        g = np.array([HT.kick(key[0], on, V_REF, key[1]) for on in ON])
-        s = np.array([(HT.kick(key[0], on, 1.3, key[1]) - HT.kick(key[0], on, 0.3, key[1])) for on in ON])
+        lo, hi = max(key[2] - 0.25, 0.1), key[2] + 0.25
+        g = np.array([HT.kick(key[0], on, key[2], key[1]) for on in ON])
+        s = np.array([(HT.kick(key[0], on, hi, key[1]) - HT.kick(key[0], on, lo, key[1])) / (hi - lo) for on in ON])
         _curves[key] = (g, s)
     return _curves[key]
 
@@ -62,13 +63,13 @@ class Stage:
     measured entry speed to send it out at target (within on_range)."""
 
     def __init__(self, volts, on_us=2000, offset=12.0, hold=None, on_range=(400, 2000), entry_err=ENTRY_ERR,
-                 warm=0.0):
+                 warm=0.0, v_ref=V_REF):
         self.volts, self.on_us, self.offset, self.hold = volts, on_us, offset, hold
-        self.on_range, self.entry_err, self.warm = on_range, entry_err, warm
-        self.g, self.s = curve(volts, offset)
+        self.on_range, self.entry_err, self.warm, self.v_ref = on_range, entry_err, warm, v_ref
+        self.g, self.s = curve(volts, offset, v_ref)      # the kick about the speed this coil is entered at
 
     def kick(self, on, v):
-        return np.interp(on, ON, self.g) + np.interp(on, ON, self.s) * (v - V_REF)
+        return np.interp(on, ON, self.g) + np.interp(on, ON, self.s) * (v - self.v_ref)
 
     def fire(self, v, rng, weak_p, kick_sd=KICK_SD):
         n = len(v)
@@ -121,14 +122,73 @@ def show(name, stages, ref=None, floor=None, **kw):
     return s
 
 
+VOLTS = (20.0, 24.0, 28.0, 32.0, 38.0, 44.0, 50.0)
+
+
+def trim_volts(v_in, dv):
+    """The lowest bank voltage at which a kick of dv, for a ball entering at v_in, sits in the
+    middle half of what 400-2000 us can give: room to correct both ways."""
+    for volts in VOLTS:
+        g, _ = curve(volts, 12.0, v_in)
+        lo, hi = g[0], g[-1]
+        if lo + 0.25 * (hi - lo) <= dv <= lo + 0.75 * (hi - lo):
+            return volts
+    return None
+
+
+def chain(final, n, v1=1.47, last=0.25):
+    """n coils to `final` m/s: the first a fixed full pulse at 28 V (out at v1), the last a held
+    trim of `last` m/s, the ones between held in equal steps; every held coil times the ball
+    between two boards. -> the stages, or None if a step fits no voltage."""
+    if n == 1:
+        for volts in VOLTS:
+            g, _ = curve(volts, 12.0, 0.35)
+            if g[0] + 0.25 * (g[-1] - g[0]) <= final - 0.35 <= g[0] + 0.75 * (g[-1] - g[0]):
+                return [Stage(volts, hold=final, v_ref=0.35)]
+        return None
+    stages = [Stage(28.4, v_ref=0.35)]
+    marks = list(np.linspace(v1, final - last, n - 1))[1:] + [final] if n > 2 else [final]
+    v = v1
+    for m in marks:
+        volts = trim_volts(v, m - v)
+        if volts is None:
+            return None
+        stages.append(Stage(volts, hold=m, entry_err=ENTRY_ERR_TWO_BOARDS, v_ref=v))
+        v = m
+    return stages
+
+
+def scan():
+    print("STAGED LAUNCHERS from this coil as measured: weak kicks 1 in 41 at every coil, the kick's own 3.4 %,")
+    print("held coils timing the ball between two boards (1 %; measured 0.6-1.3 % on the Mk2, 2026-12-23)")
+    print()
+    print("  to m/s  coils  banks V              within 5 %   10 %    1 in 200 slower by   1 in 2000 slower by")
+    for final in (1.9, 2.5, 3.2):
+        for n in (1, 2, 3, 4):
+            for last in ((0.25,) if n < 3 else (0.4, 0.25, 0.15)):
+                st = chain(final, n, last=last)
+                if st is None:
+                    continue
+                v, _, _ = launch(st, n=300000)
+                s = summary(v, final)
+                print("  %.1f     %d      %-20s  %5.1f %%    %5.1f %%      %4.1f %%               %4.1f %%   %s"
+                      % (final, n, " ".join("%.0f" % x.volts for x in st), 100 * s["in5"], 100 * s["in10"], 100 * s["margin"],
+                         100 * (1 - s["p0005"] / final), "(last coil a %.2f m/s trim)" % last if n > 2 else ""))
+        print()
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("--scan", action="store_true", help="staged launchers built from this coil")
     ap.add_argument("--volts", type=float)
     ap.add_argument("--target", type=float, help="hold this exit speed (default: a fixed 2000 us pulse)")
     ap.add_argument("--weak", type=float, default=WEAK["overall"])
     ap.add_argument("--v-in", type=float, default=0.35)
     ap.add_argument("--v-sd", type=float, default=0.07)
     a = ap.parse_args()
+    if a.scan:
+        scan()
+        return 0
     if a.volts:
         st = Stage(a.volts, hold=a.target)
         show("%.0f V, %s, weak kicks %.1f %%" % (a.volts, "hold %.2f" % a.target if a.target else "2000 us", 100 * a.weak),
