@@ -15,8 +15,11 @@ need?". A ride is one input (--seq); the capability tables are the output either
      takes, and how much is in hand.
 
 What is measured and what is not (2026-12-28, vbench HANDOFF.md 7d):
-  - kick: design.stage_kick at force scale 1.43, lag 300 us, times KICK_SCALE = 0.93 (measured /
-    model over 15 full-pulse shots with five and six cans, 30-54 V). Above ~52 V the rig's kick
+  - kick: design.stage_kick at force scale 1.43, lag 300 us, times KICK_SCALE = 0.90 (measured /
+    model over full-pulse shots with five, six and seven cans, 29-54 V). Pulses longer than
+    2000 us: at 39 V with seven cans the rig gained 12-13 % in rolling speed at 3000 and 4000 us
+    (by station B; the model says 8-9 %), level from 3000. Not tried at other voltages, and
+    this table stops at 2000 us. Above ~52 V the rig's kick
     stops growing and the model's does not: figures above 52 V are marked.
   - bank after a pulse: the model leaves it 2-3 V LOWER than measured after full pulses, so the
     drain here is on the heavy side.
@@ -26,7 +29,9 @@ What is measured and what is not (2026-12-28, vbench HANDOFF.md 7d):
     tau 0.25-0.28 s; at 1.5 A no limit is seen and the bank is 0.3 V higher at a full pulse 0.8 s
     after a full one (47.58 against 47.29), as predicted in direction (0.5 V predicted). Give --i-limit: without it the first 0.2 s of a refill is too quick. A
     single curve fitted across both phases reads tau 0.30 s and is wrong. Other can counts and
-    resistors are this scaled, not measured.
+    resistors are this scaled. Checked once away from the fit: seven cans, 38.9 V, 1 A: the bank
+    at a 3000 us pulse 0.8 s after a 500 us one 38.41 V (model 38.36), after a 3000 us one
+    36.20 V (36.13); the cans fit 2.1 mF each there and a full refill is 2-8 % slower than this.
   - entry speeds above ~1.3 m/s: no kick has been measured there.
 
 Speeds: `kick` is at the coil's exit board, the ball still sliding. A rolling ball keeps 5/7 of
@@ -41,7 +46,8 @@ import numpy as np
 from . import design as D
 from . import hold_table as HT
 
-KICK_SCALE = 0.93
+KICK_SCALE = 0.90            # measured / model. Seven cans, 29-48 V, four shots: 0.89-0.90. Six cans: 0.91-0.94 (and
+                             # 0.99-1.02 on one pair at 52 V). Five: 0.86-0.98. It was 0.93 until 2026-12-28.
 CAN_F_SLOW = 2.0e-3          # F a can at the recharge's pace: 11.4-12.9 mF for six over eight records, mean 12.0
                              # (vbench `bankseq`, 2026-12-28: four with the supply at 1 A, four at 1.5 A, the
                              # same capacitance from both). An LCR meter at 1 kHz reads 1.86-1.9 mF a can.
