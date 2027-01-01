@@ -44,9 +44,9 @@ DECEL = 1.0                            # m/s2
 SCALES = np.arange(0.5, 2.61, 0.05)
 
 
-def flight(volts, on_us, v_in, offset_mm, exit_mm, scales=SCALES, dt=4e-6):
+def flight(volts, on_us, v_in, offset_mm, exit_mm, scales=SCALES, dt=4e-6, cans=5):
     """(seconds from the gate to the exit plane, speed there) for each force scale."""
-    st = D.Stage(bank_v=float(volts), on_us=float(on_us))
+    st = D.Stage(bank_v=float(volts), on_us=float(on_us), cans=int(cans))
     L, R, fm, zc, at = D.electrical(st)
     I, _, _ = D.current(st, L, R, dt)
     n = len(scales)

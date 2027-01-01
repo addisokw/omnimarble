@@ -29,6 +29,17 @@ from . import models as M
 from . import reliability as RL
 
 FORCE_SCALE = 1.43
+# The bank this table is for (--cans), and what the bench's kick is of the model's with it.
+# Five cans, no liner: 1.00 (the 234 kicks above). With the bore liner in (2026-12-28 on) the kick
+# is lower: see --check --cans N, which reads the bench's kicks with that bank. KICK_SCALE is set
+# from those; it multiplies GAIN only (the exit-speed-from-transit form, TC, does not use it).
+CANS = 5
+# Liner in, exit speed at the bore's exit board (2026-12-28 and 2026-12-31):
+#   five cans   100 held kicks at 39 V, 630-820 us: 0.896 (spread 4.4 %); 6 full pulses 49-52 V: 0.89
+#   seven cans  full pulses 29-48 V: 0.87-0.90 by the shape fit (host/shotcheck.py), six shots
+#               over two days and a move of the rig; no short pulses measured with seven cans.
+# (Without the liner, five cans: 1.00.)
+KICK_SCALE = {5: 0.90, 6: 0.90, 7: 0.89}
 V_REF = 0.5
 VOLTS = tuple(range(16, 57, 4))
 ON_US = tuple(range(300, 2001, 100))
@@ -37,18 +48,19 @@ KICKS = os.path.join(M.VBENCH, "logs", "bore_kicks_2026-12-21_23.csv")
 OUT = os.path.join(M.VBENCH, "firmware", "borehold.py")
 
 
-def kick(volts, on_us, v_in, offset, force_scale=FORCE_SCALE):
+def kick(volts, on_us, v_in, offset, force_scale=FORCE_SCALE, cans=None):
     """Translational speed gain (m/s) at the coil's exit, the gate opening with the ball's centre
-    `offset` mm past the entry face."""
-    st = D.Stage(bank_v=float(volts), on_us=float(on_us))
+    `offset` mm past the entry face. The model's own figure: KICK_SCALE is not applied here."""
+    st = D.Stage(bank_v=float(volts), on_us=float(on_us), cans=int(CANS if cans is None else cans))
     return D.stage_kick(st, float(v_in), offsets=[offset - RL.EDGE_MM], force_scale=force_scale,
                         lag_us=RL.LAG_US)["dv"]
 
 
 def table(offset):
-    g = [[kick(v, on, V_REF, offset) for on in ON_US] for v in VOLTS]
+    ks = KICK_SCALE.get(CANS, 1.0)
+    g = [[ks * kick(v, on, V_REF, offset) for on in ON_US] for v in VOLTS]
     # d(kick)/d(entry speed), per volt row: the mean over the on-times of the slope 0.3 -> 1.1 m/s
-    k = [float(np.mean([(kick(v, on, 1.1, offset) - kick(v, on, 0.3, offset)) / 0.8 for on in (600, 1000, 1600)]))
+    k = [float(np.mean([ks * (kick(v, on, 1.1, offset) - kick(v, on, 0.3, offset)) / 0.8 for on in (600, 1000, 1600)]))
          for v in VOLTS]
     return g, k
 
@@ -68,7 +80,7 @@ def impulse_time(volts, on_us, offset):
     sc = np.arange(0.9, 2.01, 0.1)
     vi, T, v = [], [], []
     for v_in in (0.2, 0.5, 0.9, 1.3):
-        t, ve = E.flight(volts, on_us, v_in, offset, ex, scales=sc)
+        t, ve = E.flight(volts, on_us, v_in, offset, ex, scales=sc, cans=CANS)
         vi += [v_in] * len(sc)
         T += list(t)
         v += list(ve)
@@ -87,7 +99,9 @@ def write(path=OUT):
              "",
              "The kick (mm/s at the coil's exit) against bank voltage and on-time, for a ball entering at",
              "V_REF m/s, at each fire offset; SLOPE is d(kick)/d(entry speed) x 1000 per voltage row.",
-             'launchlab.design.stage_kick, lag %.0f us, force scale %.2f."""' % (RL.LAG_US, FORCE_SCALE),
+             'launchlab.design.stage_kick, lag %.0f us, force scale %.2f; %d cans, kick x %.2f."""'
+             % (RL.LAG_US, FORCE_SCALE, CANS, KICK_SCALE.get(CANS, 1.0)),
+             "CANS = %d" % CANS,
              "V_REF = %.2f" % V_REF,
              "VOLTS = %r" % (VOLTS,),
              "ON_US = %r" % (ON_US,),
@@ -144,7 +158,9 @@ def check(path=KICKS):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
+    ap.add_argument("--cans", type=int, default=CANS, help="the bank the table is for (default %d)" % CANS)
     a = ap.parse_args()
+    globals()["CANS"] = a.cans
     check() if a.check else write()
 
 
