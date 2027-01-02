@@ -1,0 +1,81 @@
+maker,series,part_number,type,rated_V,cap_uF,diameter_mm,length_mm,pin_pitch_mm,tan_delta_max,ESR_mohm,ESR_freq_Hz,ripple_A_rms,ripple_freq_Hz,price_usd_qty10,price_source,lcsc_part_number,notes
+Chengx,bench can,2200uF/63V (C47858),radial,63,2200,18,35.5,7.5,nc,60,100,nc,nc,nc,nc,C47858,THE BENCH'S CAN: measured 48 mohm at 100 Hz (entered as 60 so the 0.8 typical factor gives 48); 1909 uF measured; stock and price not checked
+Nichicon,UPW,UPW1V222MHD,radial,35,2200,16,30.5,7.5,0.14,18,100000,3.01,100000,2.41,LCSC,C225868,IMPEDANCE at 100kHz not ESR; ripple 105C; s=101
+Nichicon,UPW,UPW1V332MHD,radial,35,3300,18,35.5,7.5,0.16,15,100000,3.68,100000,2.59,LCSC,C1580187,IMPEDANCE at 100kHz; ripple 105C; s=19
+Nichicon,UPW,UPW1V472MHD,radial,35,4700,18,40,7.5,0.18,14,100000,3.80,100000,1.10,LCSC,C1668886,IMPEDANCE at 100kHz; ripple 105C; s=0
+Nichicon,UHW,UHW1V222MHD,radial,35,2200,12.5,35.5,5.0,0.13,11,100000,4.12,100000,3.11,LCSC,C136285,IMPEDANCE at 100kHz; ripple 105C; s=129
+Nichicon,UVZ,UVZ1V472MHD,radial,35,4700,18,35.5,7.5,0.20,nc,nc,1.91,120,1.02,LCSC,C560875,general purpose; ripple 105C; s=764
+Rubycon,ZLH,35ZLH2200MEFC16X25,radial,35,2200,16,25,7.5,0.14,13,100000,3.63,100000,0.58,LCSC,C1580156,IMPEDANCE at 100kHz; tan by rule 0.12+0.02; ripple 105C; s=10573
+Panasonic,FR,EEUFR1V222,radial,35,2200,16,25,7.5,0.14,14,100000,3.82,100000,1.15,LCSC,C407956,IMPEDANCE at 100kHz; tan by rule 0.12+0.02; ripple 105C; s=920
+Panasonic,FC,EEUFC1V332,radial,35,3300,18,35.5,7.5,0.16,15,100000,3.68,100000,2.91,LCSC,C4155559,IMPEDANCE at 100kHz; tan by rule 0.12+0.04; FC sheet says some part numbers discontinued; s=0
+Nippon Chemi-Con,KY,EKY-350ELL332MMP1S,radial,35,3300,18,35.5,7.5,0.16,14,100000,4.22,100000,nc,nc,nc,IMPEDANCE at 100kHz; from older UCC KY sheet; ELL lead code inferred; tan by rule
+KEMET,ESK,ESK688M035AQ4(1),radial,35,6800,22,40,10,0.12,nc,nc,2.60,120,nc,nc,nc,85C general purpose; (1) is packaging code; DF 12 percent at 120Hz; ripple 85C
+Nichicon,UPW,UPW1H222MHD,radial,50,2200,18,35.5,7.5,0.12,23,100000,3.10,100000,1.27,LCSC,C1579589,IMPEDANCE at 100kHz; ripple 105C; s=0
+Nichicon,UHW,UHW1H222MHD,radial,50,2200,16,30.5,7.5,0.12,19,100000,3.43,100000,3.18,LCSC,C1579361,IMPEDANCE at 100kHz; ripple 105C; s=0
+Nippon Chemi-Con,KY,EKY-500ELL222MMP1S,radial,50,2200,18,35.5,7.5,0.12,17,100000,3.68,100000,0.99,LCSC,C709520,IMPEDANCE at 100kHz; older UCC KY sheet; tan by rule 0.10+0.02; s=48
+Nichicon,UVZ,UVZ1H332MHD,radial,50,3300,18,35.5,7.5,0.16,nc,nc,1.77,120,1.97,LCSC,C5112500,general purpose; ripple 105C; s=0
+KEMET,ESK,ESK478M050AQ4AA,radial,50,4700,22,40,10,0.10,nc,nc,2.50,120,1.59,LCSC,C22283160,85C general purpose; ripple 85C; s=0
+Nichicon,UPW,UPW1J222MHD,radial,63,2200,18,40,7.5,0.11,28,100000,3.20,100000,1.95,LCSC,C574046,IMPEDANCE at 100kHz; ripple 105C; s=354
+Nichicon,UHW,UHW1J222MHD,radial,63,2200,18,40,7.5,0.11,20,100000,3.86,100000,nc,nc,nc,IMPEDANCE at 100kHz; ripple 105C; not found on LCSC
+Rubycon,ZLH,63ZLH2200MEFC18X40,radial,63,2200,18,40,7.5,0.11,18,100000,3.67,100000,1.43,LCSC,C1579359,IMPEDANCE at 100kHz; tan by rule 0.09+0.02; ripple 105C; s=999
+Nippon Chemi-Con,KY,EKY-630ELL222MM40S,radial,63,2200,18,40,7.5,0.11,17,100000,3.50,100000,0.74,LCSC,C411328,impedance and ripple from LCSC listing; tan by KY series rule; s=373
+Nichicon,UVZ,UVZ1J222MHD,radial,63,2200,18,35.5,7.5,0.12,nc,nc,1.65,120,2.29,LCSC,C1579364,general purpose; ripple 105C; s=19
+KEMET,ESK,ESK338M063AQ4AA,radial,63,3300,22,40,10,0.10,nc,nc,2.50,120,1.48,LCSC,C22332200,85C general purpose; ripple 85C; s=0
+Nichicon,LGU,LGU1V472MELA,snapin,35,4700,25,25,10,0.35,nc,nc,1.78,120,1.75,LCSC,C1579572,ripple 105C; s=0
+Nichicon,LLS,LLS1V103MELA,snapin,35,10000,25,40,10,0.35,nc,nc,3.65,120,3.06,LCSC,C729649,ripple 85C; s=0
+CDE,SLPX,SLPX103M035E3P3,snapin,35,10000,30,30,10,nc,53,120,3.61,120,2.14,LCSC,C3725066,max ESR at 120Hz 25C (40 mohm at 20kHz); ripple 85C; s=0
+Nippon Chemi-Con,SMH,ESMH350VSN153MR40S,snapin,35,15000,30,40,10,0.25,28,120,4.52,120,3.70,LCSC,C1604092,max ESR at 120Hz; ripple 85C; s=0
+Nichicon,LLS,LLS1V223MELC,snapin,35,22000,35,45,10,0.35,nc,nc,6.38,120,4.13,LCSC,C783284,ripple 85C; s=16
+CDE,SLPX,SLPX223M035H4P3,snapin,35,22000,35,45,10,nc,24,120,6.38,120,3.92,LCSC,C3724606,max ESR at 120Hz; ripple 85C; s=0
+Nippon Chemi-Con,SMH,ESMH350VSN223MA45S,snapin,35,22000,35,45,10,0.25,19,120,6.04,120,2.99,LCSC,C1606570,max ESR at 120Hz; ripple 85C; s=0
+TDK,B41231,B41231A7229M000,snapin,35,22000,35,45,10,0.40,nc,nc,7.07,120,nc,nc,nc,tan at 120Hz per row; ripple 85C (14.0 A at 60C); not found on LCSC
+Nichicon,LLS,LLS1H472MELA,snapin,50,4700,25,30,10,0.30,nc,nc,3.07,120,1.66,LCSC,C729646,ripple 85C; s=0
+Vishay,056 PSM-SI,MAL205641472E3,snapin,50,4700,25,40,10,0.30,65,100,2.89,100,7.54,LCSC,C1609795,max ESR at 100Hz; Z 52 mohm at 10kHz; tan is series max at 100Hz; ripple 85C; s=0
+Nichicon,LLS,LLS1H682MELB,snapin,50,6800,30,35,10,0.30,nc,nc,3.93,120,2.21,LCSC,C1581949,ripple 85C; s=0
+Nichicon,LLS,LLS1H103MELC,snapin,50,10000,35,35,10,0.30,nc,nc,4.92,120,3.83,LCSC,C1579864,ripple 85C; s=0
+Vishay,056 PSM-SI,MAL205641103E3,snapin,50,10000,30,50,10,0.30,40,100,4.50,100,10.77,LCSC,C1610947,max ESR at 100Hz; Z 35 mohm at 10kHz; ripple 85C; s=0
+Nichicon,LLS,LLS1H153MELC,snapin,50,15000,35,45,10,0.30,nc,nc,6.56,120,4.12,LCSC,C1579438,ripple 85C; s=0
+Nippon Chemi-Con,SMH,ESMH500VSN153MA45S,snapin,50,15000,35,45,10,0.20,22,120,6.44,120,5.35,LCSC,C1606513,max ESR at 120Hz; ripple 85C; s=0
+Vishay,056 PSM-SI,MAL205651153E3,snapin,50,15000,35,50,10,0.30,39,100,4.98,100,14.19,LCSC,C1612379,max ESR at 100Hz; Z 33 mohm at 10kHz; ripple 85C; s=0
+CDE,SLPX,SLPX223M050H9P3,snapin,50,22000,35,50,10,nc,21,120,7.89,120,5.88,LCSC,C3723615,max ESR at 120Hz; ripple 85C; s=0
+Nippon Chemi-Con,SMH,ESMH500VSN223MA63U,snapin,50,22000,35,63,10,nc,13,120,7.23,120,4.78,LCSC,C3725088,max ESR at 120Hz; series tan footnoted as not valid for long cases; ripple 85C; s=0
+Nichicon,LLS,LLS1J222MELA,snapin,63,2200,25,25,10,0.25,nc,nc,2.30,120,3.03,LCSC,C1580137,ripple 85C; s=6
+Vishay,056 PSM-SI,MAL205658222E3,snapin,63,2200,25,30,10,0.30,79,100,2.32,100,2.67,LCSC,C1582387,max ESR at 100Hz; Z 59 mohm at 10kHz; ripple 85C; s=0
+Nichicon,LGU,LGU1J332MELA,snapin,63,3300,25,35,10,0.25,nc,nc,2.27,120,2.42,LCSC,C1589977,ripple 105C; s=0
+Nippon Chemi-Con,SMH,ESMH630VSN332MR25S,snapin,63,3300,30,25,10,0.15,75,120,2.78,120,2.39,LCSC,C1602788,max ESR at 120Hz; ripple 85C; s=0
+Rubycon,MXG,63MXG3300MEFCSN25X30,snapin,63,3300,25,30,10,0.30,nc,nc,2.33,120,5.89,LCSC,C1590136,ripple 105C; s=12
+Nichicon,LLS,LLS1J472MELB,snapin,63,4700,30,30,10,0.25,nc,nc,3.54,120,5.30,LCSC,C1584203,ripple 85C; s=16
+Rubycon,MXG,63MXG4700MEFCSN25X35,snapin,63,4700,25,35,10,0.30,nc,nc,2.97,120,6.88,LCSC,C5284391,ripple 105C; s=10
+Vishay,056 PSM-SI,MAL205658472E3,snapin,63,4700,30,40,10,0.30,50,100,3.67,100,12.92,LCSC,C5759394,max ESR at 100Hz; Z 38 mohm at 10kHz; ripple 85C; s=6
+KEMET,ALC10,ALC10A472CC063,snapin,63,4700,30,35,10,nc,91,100,3.24,100,9.74,LCSC,C1019688,max ESR at 100Hz; Z 72 mohm at 10kHz; ripple 85C; s=0
+Lelon,LSG,LSG472M1J--A2250,snapin,63,4700,22,50,10,0.30,85,120,2.58,120,2.00,LCSC,C316462,max ESR at 120Hz; ripple 105C; s=549
+Nichicon,LGU,LGU1J682MELC,snapin,63,6800,35,40,10,0.25,nc,nc,3.71,120,3.77,LCSC,C1498280,ripple 105C; s=0
+Nichicon,LLS,LLS1J682MELB,snapin,63,6800,30,40,10,0.25,nc,nc,4.55,120,3.31,LCSC,C1581650,ripple 85C; s=0
+Nippon Chemi-Con,SMH,ESMH630VSN682MR40S,snapin,63,6800,30,40,10,0.15,37,120,4.27,120,4.04,LCSC,C1604290,max ESR at 120Hz; ripple 85C; s=0
+Vishay,056 PSM-SI,MAL205658682E3,snapin,63,6800,35,40,10,0.30,43,100,4.33,100,9.34,LCSC,C1614243,max ESR at 100Hz; Z 38 mohm at 10kHz; ripple 85C; s=0
+TDK,B41231,B41231B8688M000,snapin,63,6800,30,40,10,0.25,nc,nc,5.16,120,1.62,LCSC,C1590182,tan at 120Hz per row; ripple 85C (10.2 A at 60C); price implausible; s=0
+Chengx,LS,LS688R063P45RR0VH2SP0,snapin,63,6800,30,45,10,0.30,nc,nc,nc,nc,2.31,LCSC,C46440,tolerance 0 to +20 percent; tan is series value for 63V; this case size not in standard table; s=47
+Nichicon,LGU,LGU1J103MELC,snapin,63,10000,35,50,10,0.25,nc,nc,4.69,120,5.81,LCSC,C729582,ripple 105C; s=0
+Nichicon,LLS,LLS1J103MELC,snapin,63,10000,35,40,10,0.25,nc,nc,5.75,120,4.83,LCSC,C729647,ripple 85C; s=0
+Rubycon,USC,63USC10000MEFCSN30X50,snapin,63,10000,30,50,10,0.30,nc,nc,5.49,120,3.65,LCSC,C338233,ripple 85C; best stocked 63V 10000uF found; s=1430
+Nippon Chemi-Con,SMH,ESMH630VSN103MA40S,snapin,63,10000,35,40,10,0.15,25,120,5.47,120,5.44,LCSC,C1609822,max ESR at 120Hz; ripple 85C; s=0
+Vishay,056 PSM-SI,MAL205658103E3,snapin,63,10000,35,50,10,0.30,35,100,5.26,100,17.44,LCSC,C1580556,max ESR at 100Hz; Z 30 mohm at 10kHz; ripple 85C; s=0
+CDE,SLPX,SLPX103M063H7P3,snapin,63,10000,35,40,10,nc,40,120,5.75,120,4.45,LCSC,C3721453,max ESR at 120Hz (30 mohm at 20kHz); ripple 85C; s=0
+SamYoung,DL,DL63V10000M30*50,snapin,63,10000,30,50,10,0.50,nc,nc,2.60,120,2.92,LCSC,C346983,part spec sheet states tan below 0.5; ripple 85C; s=40
+Rubycon,MXG,63MXG15000MEFCSN35X50,snapin,63,15000,35,50,10,0.30,nc,nc,5.25,120,7.42,LCSC,C1498876,ripple 105C; s=0
+Nippon Chemi-Con,SMH,ESMH630VSN153MA63S,snapin,63,15000,35,63,10,nc,15,120,6.90,120,5.90,LCSC,C1610262,max ESR at 120Hz; series tan footnoted as not valid for long cases; ripple 85C; s=0
+KEMET,ALC10,ALC10C153EF063,snapin,63,15000,40,50,22.5,nc,44,100,7.02,100,26.61,LCSC,C1582484,max ESR at 100Hz; Z 39 mohm at 10kHz; 4-pin termination C; pitch from LCSC listing; ripple 85C; s=0
+AiSHi,LH,ELH1JM153R65KT,snapin,63,15000,35,65,10,0.30,nc,nc,5.00,120,4.22,LCSC,C106432,ripple 105C; s=65
+KNSCHA,STH,152EC0341,snapin,63,15000,35,50,10,0.25,nc,nc,5.10,120,3.05,LCSC,C5456835,ripple 105C; s=317
+Nippon Chemi-Con,SMH,ESMH630VSN223MA80U,snapin,63,22000,35,80,10,nc,11,120,8.94,120,18.18,LCSC,C3723908,max ESR at 120Hz; 80 mm tall; ripple 85C; s=0
+KEMET,ALC80,ALC80A223EH063,snapin,63,22000,40,60,nc,nc,24,100,10.07,100,31.34,LCSC,C1612309,max ESR at 100Hz; Z 19 mohm at 10kHz; 105C series; pin pitch not confirmed; s=0
+Nichicon,LLS,LLS1K222MELA,snapin,80,2200,25,30,10,0.20,nc,nc,2.53,120,1.71,LCSC,C1584392,ripple 85C; s=0
+Nichicon,LLS,LLS1K332MELB,snapin,80,3300,30,30,10,0.20,nc,nc,3.25,120,2.40,LCSC,C3724465,ripple 85C; s=0
+Nippon Chemi-Con,SMH,ESMH800VSN332MR30S,snapin,80,3300,30,30,10,0.15,75,120,3.17,120,2.44,LCSC,C6945997,max ESR at 120Hz; ripple 85C; s=0
+Nichicon,LLS,LLS1K472MELB,snapin,80,4700,30,40,10,0.20,nc,nc,4.23,120,3.01,LCSC,C1582076,ripple 85C; s=0
+CDE,SLPX,SLPX472M080E7P3,snapin,80,4700,30,40,10,nc,71,120,4.23,120,2.46,LCSC,C2624034,max ESR at 120Hz; ripple 85C; s=0
+Nippon Chemi-Con,SMH,ESMH800VSN682MA40S,snapin,80,6800,35,40,10,0.15,37,120,5.14,120,3.69,LCSC,C1606154,max ESR at 120Hz; ripple 85C; s=0
+TDK,B41231,B41231A0688M000,snapin,80,6800,35,40,10,0.20,nc,nc,5.46,120,nc,nc,nc,tan at 120Hz per row; ripple 85C; not found on LCSC
+Nichicon,LLS,LLS1K103MELC,snapin,80,10000,35,50,10,0.20,nc,nc,6.63,120,13.39,LCSC,C1579417,ripple 85C; s=11
+Nippon Chemi-Con,SMH,ESMH800VSN103MA50S,snapin,80,10000,35,50,10,0.15,25,120,6.63,120,1.56,LCSC,C1498728,max ESR at 120Hz; price implausible; ripple 85C; s=0
+Nippon Chemi-Con,SMH,ESMH800VSN153MA80U,snapin,80,15000,35,80,10,nc,17,120,9.04,120,6.01,LCSC,C3722915,max ESR at 120Hz; 80 mm tall; series tan footnoted as not valid for long cases; ripple 85C; s=0
